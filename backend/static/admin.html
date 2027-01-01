@@ -538,23 +538,16 @@
       <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
     </div>
     <div class="field"><label>Product Image</label>
-      <div style="display:flex;gap:10px;align-items:center;">
-        <img id="f-img-preview" class="thumb" src="" alt="" style="width:52px;height:52px;display:none;" />
-        <select class="input" id="f-img" style="flex:1;" onchange="updateImgPreview()">
-          <option value="assets/images/cat_saree.jpg">Saree (Maroon Silk)</option>
-          <option value="assets/images/cat_kurti.jpg">Kurti (Wine Embroidered)</option>
-          <option value="assets/images/cat_suit.jpg">Suit (Royal Burgundy)</option>
-          <option value="assets/images/cat_lehenga.jpg">Lehenga (Dusty Rose)</option>
-          <option value="assets/images/cat_men.jpg">Men's Kurta (Maroon)</option>
-          <option value="assets/images/p1.png">Saree (Crimson Zari)</option>
-          <option value="assets/images/p2.png">Suit (Royal Purple)</option>
-          <option value="assets/images/p3.png">Saree (Emerald Banarasi)</option>
-          <option value="assets/images/p4_teal_kurti.jpg">Kurti (Teal Anarkali)</option>
-          <option value="assets/images/p5_organza_suit.jpg">Suit (Champagne Organza)</option>
-          <option value="assets/images/p6_navy_sherwani.jpg">Men's Sherwani (Navy)</option>
-          <option value="assets/images/p7_emerald_lehenga.jpg">Lehenga (Emerald Velvet)</option>
-        </select>
-      </div>
+      <input type="hidden" id="f-img" value="" />
+      <label id="f-dropzone" style="display:flex;align-items:center;gap:12px;border:1.5px dashed #DFC6C9;background:#FFF9F9;border-radius:14px;padding:12px;cursor:pointer;transition:border-color .15s;">
+        <img id="f-img-preview" class="thumb" src="" alt="" style="width:58px;height:58px;display:none;" />
+        <div style="flex:1;min-width:0;">
+          <div id="f-upload-label" style="font-size:13px;font-weight:700;color:var(--wine);">Upload Product Photo</div>
+          <div id="f-upload-hint" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Tap to choose JPG / PNG / WebP • Auto-optimized for fast loading</div>
+        </div>
+        <span class="btn-outline" style="pointer-events:none;">Choose File</span>
+        <input type="file" id="f-img-file" accept="image/*" style="display:none;" onchange="handleMainImageUpload(this.files[0])" />
+      </label>
     </div>
     <div class="field">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -587,7 +580,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const state = { stats:{}, categories:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly' };
+const state = { stats:{}, categories:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly', page: { products: 1, orders: 1, inventory: 1, customers: 1, tx: 1 }, perPage: 8 };
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles = {
@@ -716,7 +709,7 @@ function renderAll() {
   renderChart();
   renderTopProducts();
   renderOrdersTable('recent-orders-wrap', state.orders.slice(0, 5));
-  renderOrdersTable('all-orders-wrap', filteredOrders());
+  renderOrdersTable('all-orders-wrap', filteredOrders(), true);
   renderProducts();
   renderCategories();
   renderInventory();
@@ -763,13 +756,42 @@ function filteredOrders() {
   );
 }
 
-function renderOrdersTable(targetId, list) {
+function paginate(list, key, renderFn) {
+  const per = state.perPage;
+  const totalPages = Math.max(1, Math.ceil(list.length / per));
+  if (state.page[key] > totalPages) state.page[key] = totalPages;
+  if (state.page[key] < 1) state.page[key] = 1;
+  const cur = state.page[key];
+  const slice = list.slice((cur - 1) * per, cur * per);
+  const pager = list.length > per ? `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 4px 2px;font-size:12.5px;color:var(--muted);flex-wrap:wrap;gap:8px;">
+      <span>Showing ${(cur - 1) * per + 1}–${Math.min(cur * per, list.length)} of ${list.length}</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="btn-outline" ${cur === 1 ? 'disabled style="opacity:.45;cursor:not-allowed;"' : ''} onclick="goPage('${key}', ${cur - 1}, '${renderFn}')">← Prev</button>
+        <strong style="color:var(--wine);padding:0 6px;">${cur} / ${totalPages}</strong>
+        <button class="btn-outline" ${cur === totalPages ? 'disabled style="opacity:.45;cursor:not-allowed;"' : ''} onclick="goPage('${key}', ${cur + 1}, '${renderFn}')">Next →</button>
+      </div>
+    </div>` : '';
+  return { slice, pager };
+}
+
+function goPage(key, num, fn) {
+  state.page[key] = num;
+  if (fn === 'products') renderProducts();
+  else if (fn === 'orders') renderOrdersTable('all-orders-wrap', filteredOrders(), true);
+  else if (fn === 'inventory') renderInventory();
+  else if (fn === 'customers') renderCustomers();
+  else if (fn === 'tx') renderTransactions();
+}
+
+function renderOrdersTable(targetId, list, usePager = false) {
   const el = document.getElementById(targetId);
   if (!list.length) { el.innerHTML = '<div class="empty">No orders found. Orders from the JMV app appear here live!</div>'; return; }
+  const { slice, pager } = usePager ? paginate(list, 'orders', 'orders') : { slice: list, pager: '' };
   const statuses = ['Confirmed','Packed','Shipped','Out for Delivery','Delivered','Cancelled'];
   el.innerHTML = `<table>
     <thead><tr><th>Order ID</th><th>Address</th><th>Items</th><th>Date</th><th>Status</th><th>Payment</th><th>Total</th><th>Details</th></tr></thead>
-    <tbody>${list.map(o => `<tr>
+    <tbody>${slice.map(o => `<tr>
       <td><strong>${esc(o.id)}</strong></td>
       <td style="max-width:210px;">${esc(o.address_summary)}</td>
       <td>${o.item_count}</td>
@@ -781,7 +803,7 @@ function renderOrdersTable(targetId, list) {
       <td><strong>${fmt(o.total)}</strong></td>
       <td><button class="btn-outline" onclick="openOrderModal('${esc(o.id)}')">View</button></td>
     </tr>`).join('')}</tbody>
-  </table>`;
+  </table>${pager}`;
 }
 
 function renderProducts() {
@@ -790,9 +812,10 @@ function renderProducts() {
   const list = state.products.filter(p => (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
   const el = document.getElementById('products-table-wrap');
   if (!list.length) { el.innerHTML = '<div class="empty">No matching products</div>'; return; }
+  const { slice, pager } = paginate(list, 'products', 'products');
   el.innerHTML = `<table>
     <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>MRP</th><th>Discount</th><th>Actions</th></tr></thead>
-    <tbody>${list.map(p => `<tr>
+    <tbody>${slice.map(p => `<tr>
       <td>
         <div style="display:flex;align-items:center;gap:10px;">
           <img class="thumb" src="${esc(p.image)}" alt="" />
@@ -811,7 +834,7 @@ function renderProducts() {
         <button class="btn-outline btn-danger" onclick="deleteProduct('${esc(p.id)}')">Delete</button>
       </td>
     </tr>`).join('')}</tbody>
-  </table>`;
+  </table>${pager}`;
 }
 
 function renderCategories() {
@@ -826,9 +849,10 @@ function renderCategories() {
 }
 
 function renderInventory() {
+  const { slice, pager } = paginate(state.products, 'inventory', 'inventory');
   document.getElementById('inventory-wrap').innerHTML = `<table>
     <thead><tr><th>Product</th><th>Category</th><th>Selling Price</th><th>Variants</th><th>Action</th></tr></thead>
-    <tbody>${state.products.map(p => `<tr>
+    <tbody>${slice.map(p => `<tr>
       <td>
         <div style="display:flex;align-items:center;gap:10px;">
           <img class="thumb" src="${esc(p.image)}" alt="" />
@@ -843,7 +867,7 @@ function renderInventory() {
       <td><span class="pill-rose">${(p.variants || []).length || 1} option(s)</span></td>
       <td><button class="btn-outline" onclick="openProductModal('${esc(p.id)}')">Edit Price</button></td>
     </tr>`).join('')}</tbody>
-  </table>`;
+  </table>${pager}`;
 }
 
 function renderCustomers() {
@@ -851,10 +875,11 @@ function renderCustomers() {
   const list = state.addresses.filter(a => !q || `${a.name} ${a.phone} ${a.city}`.toLowerCase().includes(q));
   const el = document.getElementById('customers-wrap');
   if (!list.length) { el.innerHTML = '<div class="empty">No customers found</div>'; return; }
+  const { slice, pager } = paginate(list, 'customers', 'customers');
   el.innerHTML = `<table>
     <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>City</th><th>Pincode</th></tr></thead>
-    <tbody>${list.map(a => `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.phone)}</td><td>${esc(a.line)}</td><td>${esc(a.city)}</td><td>${esc(a.pincode)}</td></tr>`).join('')}</tbody>
-  </table>`;
+    <tbody>${slice.map(a => `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.phone)}</td><td>${esc(a.line)}</td><td>${esc(a.city)}</td><td>${esc(a.pincode)}</td></tr>`).join('')}</tbody>
+  </table>${pager}`;
 }
 
 function renderAnalytics() {
@@ -884,15 +909,16 @@ function renderAnalytics() {
 function renderTransactions() {
   const el = document.getElementById('tx-wrap');
   if (!state.orders.length) { el.innerHTML = '<div class="empty">No transactions yet</div>'; return; }
+  const { slice, pager } = paginate(state.orders, 'tx', 'tx');
   el.innerHTML = `<table>
     <thead><tr><th>Order ID</th><th>Method</th><th>Subtotal</th><th>Discount</th><th>Delivery</th><th>Total</th><th>Status</th></tr></thead>
-    <tbody>${state.orders.map(o => `<tr>
+    <tbody>${slice.map(o => `<tr>
       <td><strong>${esc(o.id)}</strong></td><td>${esc(o.payment_method)}</td>
       <td>${fmt(o.subtotal)}</td><td>-${fmt(o.discount)}</td><td>${o.delivery_fee === 0 ? 'FREE' : fmt(o.delivery_fee)}</td>
       <td><strong>${fmt(o.total)}</strong></td>
       <td><span class="status-badge st-${esc(o.status.split(' ')[0])}">${esc(o.status)}</span></td>
     </tr>`).join('')}</tbody>
-  </table>`;
+  </table>${pager}`;
 }
 
 function renderCoupons() {
@@ -931,16 +957,101 @@ function updateDiscountPreview() {
   if (el) el.textContent = `${pct}% OFF`;
 }
 
-function updateImgPreview() {
-  const sel = document.getElementById('f-img');
+function updateImgPreview(url) {
   const prev = document.getElementById('f-img-preview');
-  const opt = sel?.value || '';
-  const match = state.products.find(p => p.image.endsWith(opt.split('/').pop().replace(/\.[^.]+$/, '.webp')) || p.image.endsWith(opt.split('/').pop()));
-  if (match && prev) {
-    prev.src = match.image;
+  const val = url !== undefined ? url : (document.getElementById('f-img')?.value || '');
+  if (val && prev) {
+    prev.src = val;
     prev.style.display = 'block';
   } else if (prev) {
     prev.style.display = 'none';
+  }
+}
+
+/// Live client-side resize (max 900px) & WebP transcoding before uploading.
+async function transcodeToWebp(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Could not read file'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Invalid image file'));
+      img.onload = () => {
+        const maxSide = 900;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > maxSide || h > maxSide) {
+          if (w >= h) { h = Math.round(h * maxSide / w); w = maxSide; }
+          else { w = Math.round(w * maxSide / h); h = maxSide; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = canvas.toDataURL('image/webp', 0.80);
+        const approxBytes = Math.round((dataUrl.length * 3) / 4);
+        resolve({ dataUrl, approxBytes, contentType: 'image/webp' });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function uploadFileOptimized(file) {
+  const origKB = Math.max(1, Math.round(file.size / 1024));
+  const { dataUrl, approxBytes, contentType } = await transcodeToWebp(file);
+  const webpKB = Math.max(1, Math.round(approxBytes / 1024));
+  const res = await authFetch('/api/admin/upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ filename: file.name || 'product.webp', data_base64: dataUrl, content_type: contentType }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || 'Upload failed');
+  }
+  const json = await res.json();
+  return { url: json.url, origKB, webpKB };
+}
+
+async function handleMainImageUpload(file) {
+  if (!file) return;
+  const label = document.getElementById('f-upload-label');
+  const hint = document.getElementById('f-upload-hint');
+  label.textContent = 'Optimizing & uploading...';
+  hint.textContent = 'Converting to fast WebP format';
+  try {
+    const out = await uploadFileOptimized(file);
+    document.getElementById('f-img').value = out.url;
+    updateImgPreview(out.url);
+    label.textContent = 'Image Uploaded ✓';
+    hint.textContent = `${out.origKB} KB → ${out.webpKB} KB WebP (fast load ready)`;
+    toast('Image uploaded & optimized!');
+  } catch (e) {
+    label.textContent = 'Upload failed — try again';
+    hint.textContent = e.message || 'Please choose a valid image';
+    toast(e.message || 'Upload failed');
+  }
+}
+
+async function handleVariantImageUpload(input) {
+  const file = input.files?.[0];
+  if (!file) return;
+  const row = input.closest('.variant-row');
+  const btn = row.querySelector('.v-upload-btn');
+  const thumb = row.querySelector('.v-thumb');
+  const hidden = row.querySelector('.v-img');
+  btn.textContent = 'Uploading...';
+  try {
+    const out = await uploadFileOptimized(file);
+    hidden.value = out.url;
+    thumb.src = out.url;
+    thumb.style.display = 'block';
+    btn.textContent = 'Uploaded ✓';
+    toast(`Variant optimized (${out.origKB}KB → ${out.webpKB}KB)`);
+  } catch (e) {
+    btn.textContent = 'Upload';
+    toast(e.message || 'Upload failed');
   }
 }
 
@@ -948,12 +1059,13 @@ function addVariantRow(v = { name: '', color_hex: '#6B0A1E', image: '' }) {
   const wrap = document.getElementById('f-variants');
   const row = document.createElement('div');
   row.className = 'variant-row';
-  row.style.cssText = 'display:grid;grid-template-columns:1fr 44px 1fr auto;gap:6px;align-items:center;';
-  const imgOpts = [...document.getElementById('f-img').options].map(o => `<option value="${esc(o.value)}" ${v.image && v.image.includes(o.value.split('/').pop().replace(/\.[^.]+$/, '')) ? 'selected' : ''}>${esc(o.text)}</option>`).join('');
+  row.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap;';
   row.innerHTML = `
-    <input class="input v-name" placeholder="Color name" value="${esc(v.name)}" />
-    <input type="color" class="v-hex" value="${esc(v.color_hex || '#6B0A1E')}" style="width:42px;height:36px;border:1px solid var(--border);border-radius:8px;padding:2px;background:#fff;cursor:pointer;" />
-    <select class="input v-img">${imgOpts}</select>
+    <input class="input v-name" style="flex:1;min-width:110px;" placeholder="Color name" value="${esc(v.name)}" />
+    <input type="color" class="v-hex" value="${esc(v.color_hex || '#6B0A1E')}" style="width:38px;height:36px;border:1px solid var(--border);border-radius:8px;padding:2px;background:#fff;cursor:pointer;" />
+    <img class="thumb v-thumb" src="${esc(v.image || '')}" style="width:36px;height:36px;display:${v.image ? 'block' : 'none'};" />
+    <label class="btn-outline v-upload-btn" style="cursor:pointer;white-space:nowrap;">${v.image ? 'Change' : 'Upload'}<input type="file" accept="image/*" style="display:none;" onchange="handleVariantImageUpload(this)" /></label>
+    <input type="hidden" class="v-img" value="${esc(v.image || '')}" />
     <button type="button" class="btn-outline btn-danger" onclick="this.parentElement.remove()">×</button>
   `;
   wrap.appendChild(row);
@@ -970,18 +1082,17 @@ function openProductModal(id = '') {
   document.getElementById('f-cat').value = p ? p.category : (state.categories[0] || 'Sarees');
   document.getElementById('f-price').value = p ? p.price : 1499;
   document.getElementById('f-mrp').value = p ? p.mrp : 2499;
-  if (p) {
-    const stem = p.image.split('/').pop().replace(/\.[^.]+$/, '');
-    const opt = [...document.getElementById('f-img').options].find(o => o.value.includes(stem));
-    if (opt) document.getElementById('f-img').value = opt.value;
-  }
+  document.getElementById('f-img').value = p ? p.image : '';
+  document.getElementById('f-img-file').value = '';
+  document.getElementById('f-upload-label').textContent = p ? 'Change Product Photo' : 'Upload Product Photo';
+  document.getElementById('f-upload-hint').textContent = 'Tap to choose JPG / PNG / WebP • Auto-optimized for fast loading';
   const vWrap = document.getElementById('f-variants');
   vWrap.innerHTML = '';
   if (p && p.variants && p.variants.length) {
     p.variants.forEach(v => addVariantRow(v));
   }
   updateDiscountPreview();
-  updateImgPreview();
+  updateImgPreview(p ? p.image : '');
   document.getElementById('prod-modal').classList.add('open');
 }
 
@@ -1021,6 +1132,7 @@ async function submitProduct() {
     variants,
   };
   if (!payload.name || !payload.price) return toast('Enter product name and price');
+  if (!payload.image) return toast('Please upload a product photo first');
   await authFetch(id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products', {
     method: id ? 'PUT' : 'POST',
     headers: { 'Content-Type': 'application/json' },

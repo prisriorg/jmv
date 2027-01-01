@@ -14,7 +14,7 @@ pub struct AdminLoginRequest {
     pub password: String,
 }
 
-async fn require_admin(
+pub async fn require_admin(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(), (StatusCode, Json<Value>)> {

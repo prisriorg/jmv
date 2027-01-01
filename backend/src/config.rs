@@ -2,8 +2,11 @@
 pub struct Config {
     pub port: u16,
     pub database_url: String,
+    pub r2_account_id: Option<String>,
     pub r2_bucket: String,
     pub r2_public_base_url: Option<String>,
+    pub r2_access_key_id: Option<String>,
+    pub r2_secret_access_key: Option<String>,
     pub admin_password: String,
 }
 
@@ -17,13 +20,20 @@ impl Config {
         let database_url = std::env::var("DATABASE_URL")
             .unwrap_or_else(|_| "sqlite://jmv.db?mode=rwc".to_string());
 
+        let opt_env = |k: &str| {
+            std::env::var(k)
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+        };
+
+        let r2_account_id = opt_env("R2_ACCOUNT_ID");
         let r2_bucket =
             std::env::var("R2_BUCKET").unwrap_or_else(|_| "jmv-media".to_string());
-
-        let r2_public_base_url = std::env::var("R2_PUBLIC_BASE_URL")
-            .ok()
-            .map(|s| s.trim().trim_end_matches('/').to_string())
-            .filter(|s| !s.is_empty());
+        let r2_public_base_url = opt_env("R2_PUBLIC_BASE_URL")
+            .map(|s| s.trim_end_matches('/').to_string());
+        let r2_access_key_id = opt_env("R2_ACCESS_KEY_ID");
+        let r2_secret_access_key = opt_env("R2_SECRET_ACCESS_KEY");
 
         let admin_password =
             std::env::var("ADMIN_PASSWORD").unwrap_or_else(|_| "jmv-admin-2027".to_string());
@@ -31,8 +41,11 @@ impl Config {
         Self {
             port,
             database_url,
+            r2_account_id,
             r2_bucket,
             r2_public_base_url,
+            r2_access_key_id,
+            r2_secret_access_key,
             admin_password,
         }
     }

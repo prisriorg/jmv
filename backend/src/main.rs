@@ -6,7 +6,7 @@ mod seed;
 mod state;
 
 use std::net::SocketAddr;
-use axum::{response::Html, routing::get, Router};
+use axum::{extract::DefaultBodyLimit, response::Html, routing::get, Router};
 use tower_http::cors::{Any, CorsLayer};
 
 use crate::config::Config;
@@ -49,6 +49,7 @@ async fn main() {
         .route("/returns", get(legal_page))
         .route("/delete-account", get(legal_page))
         .nest("/api", routes::api_router())
+        .layer(DefaultBodyLimit::max(12 * 1024 * 1024))
         .layer(cors)
         .with_state(state);
 

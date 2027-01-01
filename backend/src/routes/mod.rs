@@ -13,6 +13,7 @@ pub mod health;
 pub mod media;
 pub mod notifications;
 pub mod orders;
+pub mod upload;
 
 pub fn api_router() -> Router<AppState> {
     Router::new()
@@ -21,6 +22,7 @@ pub fn api_router() -> Router<AppState> {
         .route("/coupons", get(admin::list_coupons))
         .route("/admin/login", post(admin::login))
         .route("/admin/logout", post(admin::logout))
+        .route("/admin/upload", post(upload::upload_image))
         .route("/admin/stats", get(admin::stats))
         .route("/admin/products", post(admin::create_product))
         .route(
