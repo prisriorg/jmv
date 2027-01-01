@@ -307,7 +307,8 @@
       <div style="font-weight:800;font-size:15px;color:var(--wine);line-height:1.1;">JMV Admin</div>
       <div style="font-size:11px;color:var(--muted);" id="mobile-subtitle">Dashboard</div>
     </div>
-    <button class="btn-outline" onclick="loadAll()">↻</button>
+    <button class="btn-outline" onclick="loadAll()" aria-label="Refresh">↻</button>
+    <button class="btn-outline btn-danger" onclick="doAdminLogout()" aria-label="Logout">Logout</button>
   </div>
   <aside id="sidebar">
     <div class="brand">
@@ -343,7 +344,7 @@
     <header class="topbar">
       <div class="greeting">
         <h1 id="page-title">Have a good day, Admin!</h1>
-        <p id="page-sub">Live store data from SQLite &amp; Cloudflare R2.</p>
+        <p id="page-sub">Manage your orders, catalog, and store performance.</p>
       </div>
       <div class="top-actions">
         <button class="btn-outline" onclick="loadAll()">↻ Refresh</button>
@@ -361,8 +362,8 @@
     <section id="view-dashboard" class="view active">
       <div class="kpi-row">
         <div class="card card-wine">
-          <div class="card-head"><span>Total Sales</span><span style="font-size:12px;opacity:.85;">Live</span></div>
-          <div><span class="pill-mint">↗ R2 Connected</span></div>
+          <div class="card-head"><span>Total Sales</span><span style="font-size:12px;opacity:.85;">INR</span></div>
+          <div><span class="pill-mint">● Active Store</span></div>
           <div class="kpi-big" id="stat-revenue">₹0</div>
         </div>
         <div class="card">
@@ -536,7 +537,7 @@
       <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
       <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
     </div>
-    <div class="field"><label>Image Key or URL (Cloudflare R2)</label>
+    <div class="field"><label>Product Image</label>
       <select class="input" id="f-img">
         <option value="assets/images/cat_saree.jpg">cat_saree.jpg</option>
         <option value="assets/images/cat_kurti.jpg">cat_kurti.jpg</option>
@@ -574,16 +575,16 @@ const state = { stats:{}, categories:[], products:[], orders:[], addresses:[], n
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles = {
-  dashboard:['Have a good day, Admin!','Live store data from SQLite & Cloudflare R2.'],
-  products:['Products Catalog','Add, edit, or delete store products & R2 imagery.'],
+  dashboard:['Have a good day, Admin!','Manage your orders, catalog, and store performance.'],
+  products:['Products Catalog','Add, edit, or remove store products.'],
   categories:['Categories','Organize your ethnic wear collections.'],
-  orders:['Orders Management','Filter, inspect, and update live order statuses.'],
+  orders:['Orders Management','Filter, view details, and update order statuses.'],
   inventory:['Inventory & Pricing','Review prices, MRPs, and discounts across products.'],
   customers:['Customers','View saved customer delivery addresses.'],
   analytics:['Store Analytics','Category distribution and payment breakdown.'],
-  transactions:['Transactions','Complete ledger with CSV export.'],
+  transactions:['Transactions','Complete payment ledger with CSV export.'],
   coupons:['Coupons & Discounts','Manage active promotional codes.'],
-  notifications:['Notifications','Broadcast alerts straight to the JMV app bell.'],
+  notifications:['Notifications','Send store updates and offers to customers.'],
 };
 
 function toast(msg) {
