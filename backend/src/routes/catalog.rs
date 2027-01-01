@@ -79,8 +79,8 @@ pub async fn list_products(
     State(state): State<AppState>,
     Query(query): Query<ProductQuery>,
 ) -> Result<Json<Vec<Product>>, (StatusCode, Json<Value>)> {
-    let rows: Vec<(String, String, String, String, i64, i64, i64, String, i64, i64)> =
-        sqlx::query_as("SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold FROM products")
+    let rows: Vec<(String, String, String, String, i64, i64, i64, String, i64, i64, String)> =
+        sqlx::query_as("SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold, COALESCE(images, '[]') FROM products")
             .fetch_all(&state.pool)
             .await
             .map_err(|_| {
@@ -103,7 +103,7 @@ pub async fn list_products(
 
     let mut items: Vec<Product> = rows
         .into_iter()
-        .map(|(id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold)| {
+        .map(|(id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold, images_json)| {
             let variants = var_rows
                 .iter()
                 .filter(|(pid, _, _, _)| pid == &id)
@@ -112,6 +112,12 @@ pub async fn list_products(
                     color_hex: hex.clone(),
                     image: state.config.resolve_image_url(vimg),
                 })
+                .collect();
+            let images: Vec<String> = serde_json::from_str::<Vec<String>>(&images_json)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|s| !s.trim().is_empty())
+                .map(|s| state.config.resolve_image_url(&s))
                 .collect();
             Product {
                 id,
@@ -124,6 +130,7 @@ pub async fn list_products(
                 sku,
                 stock,
                 low_stock_threshold,
+                images,
                 variants,
             }
         })
@@ -162,8 +169,8 @@ pub async fn get_product(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Product>, (StatusCode, Json<Value>)> {
-    let row: Option<(String, String, String, String, i64, i64, i64, String, i64, i64)> = sqlx::query_as(
-        "SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold FROM products WHERE id = ?",
+    let row: Option<(String, String, String, String, i64, i64, i64, String, i64, i64, String)> = sqlx::query_as(
+        "SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold, COALESCE(images, '[]') FROM products WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&state.pool)
@@ -175,7 +182,7 @@ pub async fn get_product(
         )
     })?;
 
-    let Some((pid, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold)) = row else {
+    let Some((pid, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold, images_json)) = row else {
         return Err((
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "Product not found" })),
@@ -204,6 +211,13 @@ pub async fn get_product(
         })
         .collect();
 
+    let images: Vec<String> = serde_json::from_str::<Vec<String>>(&images_json)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|s| !s.trim().is_empty())
+        .map(|s| state.config.resolve_image_url(&s))
+        .collect();
+
     Ok(Json(Product {
         id: pid,
         name,
@@ -215,6 +229,7 @@ pub async fn get_product(
         sku,
         stock,
         low_stock_threshold,
+        images,
         variants,
     }))
 }

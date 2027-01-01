@@ -155,6 +155,7 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         "ALTER TABLE addresses ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE notifications ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE orders ADD COLUMN gst_amount INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE products ADD COLUMN images TEXT NOT NULL DEFAULT '[]'",
     ] {
         let _ = sqlx::query(alter).execute(&pool).await;
     }

@@ -840,6 +840,13 @@
             <span class="btn-outline" style="pointer-events:none;">Choose File</span>
             <input type="file" id="f-img-file" accept="image/*" style="display:none;" onchange="handleMainImageUpload(this.files[0])" />
           </label>
+          <div style="margin-top:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+              <label style="font-size:12px;font-weight:600;color:var(--muted);">Extra Gallery Photos</label>
+              <label class="btn-outline" style="cursor:pointer;">+ Upload More<input type="file" accept="image/*" multiple style="display:none;" onchange="handleGalleryUpload(this.files)" /></label>
+            </div>
+            <div id="f-gallery" style="display:flex;flex-wrap:wrap;gap:8px;min-height:48px;"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1721,6 +1728,11 @@ function openProductModal(id = '') {
   if (p && p.variants && p.variants.length) {
     p.variants.forEach(v => addVariantRow(v));
   }
+  const gWrap = document.getElementById('f-gallery');
+  if (gWrap) {
+    gWrap.innerHTML = '';
+    ((p && p.images) || []).forEach(url => addGalleryThumb(url));
+  }
   updateDiscountPreview();
   updateImgPreview(p ? p.image : '');
   switchView('product-form');
@@ -1750,8 +1762,34 @@ function openOrderModal(id) {
 
 function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
 
+function addGalleryThumb(url) {
+  const wrap = document.getElementById('f-gallery');
+  if (!wrap || !url) return;
+  const item = document.createElement('div');
+  item.className = 'gallery-item';
+  item.style.cssText = 'position:relative;width:66px;height:66px;border-radius:10px;overflow:hidden;border:1px solid var(--border);';
+  item.innerHTML = `<img src="${esc(url)}" style="width:100%;height:100%;object-fit:cover;" /><input type="hidden" class="g-url" value="${esc(url)}" /><button type="button" onclick="this.parentElement.remove()" style="position:absolute;top:2px;right:2px;width:20px;height:20px;border:none;border-radius:50%;background:rgba(107,10,30,0.88);color:#fff;font-size:12px;line-height:1;cursor:pointer;">×</button>`;
+  wrap.appendChild(item);
+}
+
+async function handleGalleryUpload(files) {
+  if (!files || !files.length) return;
+  for (const file of [...files]) {
+    try {
+      const out = await uploadFileOptimized(file);
+      addGalleryThumb(out.url);
+    } catch (e) {
+      toast(e.message || 'Gallery upload failed');
+    }
+  }
+  toast('Gallery photo(s) uploaded!');
+}
+
 async function submitProduct() {
   const id = document.getElementById('f-id').value;
+  const images = [...document.querySelectorAll('#f-gallery .g-url')]
+    .map(el => el.value.trim())
+    .filter(Boolean);
   const variants = [...document.querySelectorAll('#f-variants .variant-row')]
     .map(row => ({
       name: row.querySelector('.v-name').value.trim(),
@@ -1765,6 +1803,7 @@ async function submitProduct() {
     price: Number(document.getElementById('f-price').value),
     mrp: Number(document.getElementById('f-mrp').value),
     image: document.getElementById('f-img').value,
+    images,
     variants,
   };
   if (!payload.name || !payload.price) return toast('Enter product name and price');

@@ -22,6 +22,8 @@ pub struct Product {
     pub stock: i64,
     #[serde(default)]
     pub low_stock_threshold: i64,
+    #[serde(default)]
+    pub images: Vec<String>,
     pub variants: Vec<ProductVariant>,
 }
 

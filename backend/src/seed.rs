@@ -36,6 +36,7 @@ fn p(
         sku: format!("JMV-{id:0>3}"),
         stock: 20,
         low_stock_threshold: 5,
+        images: Vec::new(),
         variants,
     }
 }

@@ -33,6 +33,7 @@ class Product {
     this.image,
     this.price,
     this.mrp, {
+    this.images = const [],
     this.variants = const [],
   });
 
@@ -43,6 +44,10 @@ class Product {
     j['image'] as String,
     (j['price'] as num).toInt(),
     (j['mrp'] as num).toInt(),
+    images: ((j['images'] as List<dynamic>?) ?? const [])
+        .map((e) => e.toString())
+        .where((s) => s.isNotEmpty)
+        .toList(),
     variants: ((j['variants'] as List<dynamic>?) ?? const [])
         .cast<Map<String, dynamic>>()
         .map(ProductVariant.fromJson)
@@ -51,7 +56,18 @@ class Product {
 
   final String id, name, category, image;
   final int price, mrp;
+  final List<String> images;
   final List<ProductVariant> variants;
+
+  /// All unique gallery images for this product (main + extra + variants).
+  List<String> get galleryImages {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final url in [image, ...images, ...variants.map((v) => v.image)]) {
+      if (url.isNotEmpty && seen.add(url)) out.add(url);
+    }
+    return out;
+  }
 
   int get off => ((mrp - price) * 100 / mrp).round();
 }

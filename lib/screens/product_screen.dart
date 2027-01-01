@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../core/effects.dart';
 import '../core/theme.dart';
 import '../data/store.dart';
+import '../widgets/image_gallery_viewer.dart';
 import '../widgets/product_card.dart';
 import '../widgets/product_image.dart';
 import 'cart_screen.dart';
@@ -22,10 +23,14 @@ class ProductPage extends StatefulWidget {
 class _ProductPageState extends State<ProductPage> {
   final _imageKey = GlobalKey();
   final _cartIconKey = GlobalKey();
+  late final PageController _galleryController;
   String _size = 'Free Size';
   int _variantIndex = -1;
+  int _galleryIndex = 0;
   bool _cartBounce = false;
   bool _isFlying = false;
+
+  List<String> get _gallery => widget.product.galleryImages;
 
   @override
   void initState() {
@@ -34,6 +39,38 @@ class _ProductPageState extends State<ProductPage> {
       (v) => v.image == widget.product.image,
     );
     _variantIndex = idx;
+    _galleryController = PageController(initialPage: 0);
+  }
+
+  @override
+  void dispose() {
+    _galleryController.dispose();
+    super.dispose();
+  }
+
+  void _jumpToImage(String url) {
+    final i = _gallery.indexOf(url);
+    if (i >= 0 && _galleryController.hasClients) {
+      _galleryController.animateToPage(
+        i,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+  }
+
+  void _openFullScreenGallery() {
+    if (_gallery.isEmpty) return;
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => ImageGalleryViewer(
+          images: _gallery,
+          initialIndex: _galleryIndex,
+          title: widget.product.name,
+        ),
+      ),
+    );
   }
 
   String _activeImage(Product p) {
@@ -241,22 +278,129 @@ class _ProductPageState extends State<ProductPage> {
                   tag: widget.tag,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 280),
-                      child: productImage(
-                        _activeImage(p),
-                        key: ValueKey(_activeImage(p)),
-                        fit: BoxFit.cover,
-                        width: double.infinity,
-                        height: double.infinity,
+                    child: PageView.builder(
+                      controller: _galleryController,
+                      itemCount: _gallery.length,
+                      onPageChanged: (i) {
+                        setState(() {
+                          _galleryIndex = i;
+                          final vIdx = p.variants.indexWhere(
+                            (v) => v.image == _gallery[i],
+                          );
+                          if (vIdx >= 0) _variantIndex = vIdx;
+                        });
+                      },
+                      itemBuilder: (_, i) => GestureDetector(
+                        onTap: _openFullScreenGallery,
+                        child: productImage(
+                          _gallery[i],
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          height: double.infinity,
+                        ),
                       ),
                     ),
                   ),
                 ),
                 Positioned(top: 12, right: 12, child: Heart(p)),
+                Positioned(
+                  bottom: 12,
+                  right: 12,
+                  child: GestureDetector(
+                    onTap: _openFullScreenGallery,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black54,
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.zoom_in_rounded,
+                            color: Colors.white,
+                            size: 16,
+                          ),
+                          if (_gallery.length > 1) ...[
+                            const SizedBox(width: 4),
+                            Text(
+                              '${_galleryIndex + 1}/${_gallery.length}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                if (_gallery.length > 1)
+                  Positioned(
+                    bottom: 14,
+                    left: 0,
+                    right: 0,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < _gallery.length; i++)
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            margin: const EdgeInsets.symmetric(horizontal: 3),
+                            width: i == _galleryIndex ? 18 : 7,
+                            height: 7,
+                            decoration: BoxDecoration(
+                              color: i == _galleryIndex
+                                  ? gold
+                                  : Colors.white.withValues(alpha: 0.65),
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
+          if (_gallery.length > 1) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 58,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _gallery.length,
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
+                itemBuilder: (_, i) {
+                  final active = i == _galleryIndex;
+                  return GestureDetector(
+                    onTap: () => _jumpToImage(_gallery[i]),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 54,
+                      padding: const EdgeInsets.all(2),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: active ? wine : gold.withValues(alpha: 0.45),
+                          width: active ? 2 : 1,
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(7),
+                        child: productImage(_gallery[i], fit: BoxFit.cover),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Reveal(delay: 80, child: Text(p.name, style: serif(24))),
           const SizedBox(height: 6),
@@ -312,7 +456,10 @@ class _ProductPageState extends State<ProductPage> {
               children: [
                 for (var i = 0; i < p.variants.length; i++)
                   GestureDetector(
-                    onTap: () => setState(() => _variantIndex = i),
+                    onTap: () {
+                      setState(() => _variantIndex = i);
+                      _jumpToImage(p.variants[i].image);
+                    },
                     child: Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(

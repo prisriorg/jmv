@@ -145,6 +145,8 @@ pub struct CreateProductRequest {
     pub price: u32,
     pub mrp: u32,
     #[serde(default)]
+    pub images: Vec<String>,
+    #[serde(default)]
     pub variants: Vec<VariantInput>,
 }
 
@@ -282,9 +284,17 @@ pub async fn create_product(
         payload.image.trim().to_string()
     };
 
+    let images_clean: Vec<String> = payload
+        .images
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let images_json = serde_json::to_string(&images_clean).unwrap_or_else(|_| "[]".to_string());
+
     sqlx::query(
-        "INSERT INTO products (id, name, category, image, price, mrp, discount_pct)
-         VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO products (id, name, category, image, price, mrp, discount_pct, images)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(payload.name.trim())
@@ -293,6 +303,7 @@ pub async fn create_product(
     .bind(payload.price as i64)
     .bind(mrp as i64)
     .bind(discount_pct as i64)
+    .bind(&images_json)
     .execute(&state.pool)
     .await
     .map_err(|_| {
@@ -347,6 +358,10 @@ pub async fn create_product(
             sku: format!("JMV-{}", &id[id.len().saturating_sub(4)..]),
             stock: 20,
             low_stock_threshold: 5,
+            images: images_clean
+                .into_iter()
+                .map(|s| state.config.resolve_image_url(&s))
+                .collect(),
             variants: saved_variants,
         }),
     ))
@@ -370,8 +385,16 @@ pub async fn update_product(
     let discount_pct = (((mrp - payload.price) as f64) * 100.0 / (mrp as f64)).round() as u32;
     let image = payload.image.trim().to_string();
 
+    let images_clean: Vec<String> = payload
+        .images
+        .iter()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+    let images_json = serde_json::to_string(&images_clean).unwrap_or_else(|_| "[]".to_string());
+
     let res = sqlx::query(
-        "UPDATE products SET name = ?, category = ?, image = ?, price = ?, mrp = ?, discount_pct = ?
+        "UPDATE products SET name = ?, category = ?, image = ?, price = ?, mrp = ?, discount_pct = ?, images = ?
          WHERE id = ?",
     )
     .bind(payload.name.trim())
@@ -380,6 +403,7 @@ pub async fn update_product(
     .bind(payload.price as i64)
     .bind(mrp as i64)
     .bind(discount_pct as i64)
+    .bind(&images_json)
     .bind(&id)
     .execute(&state.pool)
     .await
@@ -445,6 +469,10 @@ pub async fn update_product(
         sku: String::new(),
         stock: 0,
         low_stock_threshold: 5,
+        images: images_clean
+            .into_iter()
+            .map(|s| state.config.resolve_image_url(&s))
+            .collect(),
         variants: saved_variants,
     }))
 }
