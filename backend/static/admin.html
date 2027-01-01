@@ -108,15 +108,27 @@
     font-size: 14px; font-weight: 700; margin-bottom: 10px; gap: 8px;
   }
   .pill-mint {
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     background: var(--mint-bg); color: var(--mint-text);
-    font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   }
   .pill-rose {
-    display: inline-flex; align-items: center; gap: 4px;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
     background: var(--rose-bg); color: var(--wine);
-    font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   }
+  .actions-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 10px; border: 1px solid #E5D4D6;
+    background: #FFFFFF; color: var(--wine); display: inline-grid; place-items: center;
+    cursor: pointer; transition: all 0.14s ease; flex-shrink: 0;
+  }
+  .icon-btn:hover { background: #FAF0F2; border-color: var(--wine); }
+  .icon-btn.danger { color: #B30D36; border-color: #ECC8D0; }
+  .icon-btn.danger:hover { background: #FDEAEA; border-color: #B30D36; }
+  .icon-btn svg, .nav-ico svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .nav-ico { width: 18px; height: 18px; display: inline-grid; place-items: center; flex-shrink: 0; }
+  .nav-ico svg { width: 17px; height: 17px; }
   .kpi-big { font-size: 29px; font-weight: 800; letter-spacing: -0.6px; }
   .order-splits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
   .split-box { border-radius: 12px; padding: 10px 12px; }
@@ -183,7 +195,7 @@
   }
   td { padding: 11px 12px; border-bottom: 1px solid #F3ECEC; vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
-  .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .status-badge { display: inline-block; white-space: nowrap; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
   .st-active, .st-Delivered { background: var(--mint-bg); color: var(--mint-text); }
   .st-Confirmed, .st-Packed { background: var(--peach-bg); color: #9E5600; }
   .st-Shipped, .st-Out { background: var(--rose-bg); color: var(--wine); }
@@ -318,25 +330,25 @@
 
     <div>
       <div class="nav-group-label">Core Navigation</div>
-      <button class="nav-btn active" data-view="dashboard"><span class="nav-ico">⊞</span> Dashboard</button>
-      <button class="nav-btn" data-view="products"><span class="nav-ico">◈</span> Products</button>
-      <button class="nav-btn" data-view="categories"><span class="nav-ico">◫</span> Categories</button>
-      <button class="nav-btn" data-view="orders"><span class="nav-ico">▤</span> Orders</button>
-      <button class="nav-btn" data-view="inventory"><span class="nav-ico">⬡</span> Inventory</button>
-      <button class="nav-btn" data-view="customers"><span class="nav-ico">◉</span> Customers</button>
-      <button class="nav-btn" data-view="analytics"><span class="nav-ico">▥</span> Analytics</button>
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span> Dashboard</button>
+      <button class="nav-btn" data-view="products"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span> Products</button>
+      <button class="nav-btn" data-view="categories"><span class="nav-ico"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Categories</button>
+      <button class="nav-btn" data-view="orders"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span> Orders</button>
+      <button class="nav-btn" data-view="inventory"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></span> Inventory</button>
+      <button class="nav-btn" data-view="customers"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Customers</button>
+      <button class="nav-btn" data-view="analytics"><span class="nav-ico"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Analytics</button>
     </div>
 
     <div>
       <div class="nav-group-label">Financial &amp; Marketing</div>
-      <button class="nav-btn" data-view="transactions"><span class="nav-ico">⇄</span> Transactions</button>
-      <button class="nav-btn" data-view="coupons"><span class="nav-ico">%</span> Coupons</button>
-      <button class="nav-btn" data-view="notifications"><span class="nav-ico">◷</span> Notifications</button>
+      <button class="nav-btn" data-view="transactions"><span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span> Transactions</button>
+      <button class="nav-btn" data-view="coupons"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span> Coupons</button>
+      <button class="nav-btn" data-view="notifications"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> Notifications</button>
     </div>
 
     <div class="sidebar-footer">
-      <button class="nav-btn" onclick="loadAll()"><span class="nav-ico">↻</span> Refresh Data</button>
-      <button class="nav-btn" style="color:#B30D36;" onclick="doAdminLogout()"><span class="nav-ico">↪</span> Logout</button>
+      <button class="nav-btn" onclick="loadAll()"><span class="nav-ico"><svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span> Refresh Data</button>
+      <button class="nav-btn" style="color:#B30D36;" onclick="doAdminLogout()"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Logout</button>
     </div>
   </aside>
 
@@ -777,6 +789,12 @@ function filteredOrders() {
   );
 }
 
+const ICONS = {
+  edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>',
+  trash: '<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>',
+  eye: '<svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>',
+};
+
 function paginate(list, key, renderFn) {
   const per = state.perPage;
   const totalPages = Math.max(1, Math.ceil(list.length / per));
@@ -821,8 +839,8 @@ function renderOrdersTable(targetId, list, usePager = false) {
         ${statuses.map(st => `<option ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
       </select></td>
       <td>${esc(o.payment_method)}</td>
-      <td><strong>${fmt(o.total)}</strong></td>
-      <td><button class="btn-outline" onclick="openOrderModal('${esc(o.id)}')">View</button></td>
+      <td style="white-space:nowrap;"><strong>${fmt(o.total)}</strong></td>
+      <td><button class="icon-btn" title="View Order" aria-label="View Order" onclick="openOrderModal('${esc(o.id)}')">${ICONS.eye}</button></td>
     </tr>`).join('')}</tbody>
   </table>${pager}`;
 }
@@ -847,12 +865,14 @@ function renderProducts() {
         </div>
       </td>
       <td>${esc(p.category)}</td>
-      <td><strong>${fmt(p.price)}</strong></td>
-      <td style="color:var(--muted);text-decoration:line-through;">${fmt(p.mrp)}</td>
-      <td><span class="pill-mint">${p.discount_pct}% OFF</span></td>
+      <td style="white-space:nowrap;"><strong>${fmt(p.price)}</strong></td>
+      <td style="color:var(--muted);text-decoration:line-through;white-space:nowrap;">${fmt(p.mrp)}</td>
+      <td style="white-space:nowrap;"><span class="pill-mint">${p.discount_pct}% OFF</span></td>
       <td>
-        <button class="btn-outline" onclick="openProductModal('${esc(p.id)}')">Edit</button>
-        <button class="btn-outline btn-danger" onclick="deleteProduct('${esc(p.id)}')">Delete</button>
+        <div class="actions-cell">
+          <button class="icon-btn" title="Edit Product" aria-label="Edit Product" onclick="openProductModal('${esc(p.id)}')">${ICONS.edit}</button>
+          <button class="icon-btn danger" title="Delete Product" aria-label="Delete Product" onclick="deleteProduct('${esc(p.id)}')">${ICONS.trash}</button>
+        </div>
       </td>
     </tr>`).join('')}</tbody>
   </table>${pager}`;
@@ -864,7 +884,7 @@ function renderCategories() {
     <thead><tr><th>Category</th><th>Products</th><th>Action</th></tr></thead>
     <tbody>${state.categories.map(c => {
       const cnt = state.products.filter(p => p.category === c).length;
-      return `<tr><td><strong>${esc(c)}</strong></td><td>${cnt} items</td><td><button class="btn-outline btn-danger" onclick="deleteCategory('${esc(c)}')">Delete</button></td></tr>`;
+      return `<tr><td><strong>${esc(c)}</strong></td><td>${cnt} items</td><td><button class="icon-btn danger" title="Delete Category" aria-label="Delete Category" onclick="deleteCategory('${esc(c)}')">${ICONS.trash}</button></td></tr>`;
     }).join('')}</tbody>
   </table>`;
 }
@@ -886,7 +906,7 @@ function renderInventory() {
       <td>${esc(p.category)}</td>
       <td><strong>${fmt(p.price)}</strong> <span style="color:var(--muted);font-size:11.5px;">(MRP ${fmt(p.mrp)})</span></td>
       <td><span class="pill-rose">${(p.variants || []).length || 1} option(s)</span></td>
-      <td><button class="btn-outline" onclick="openProductModal('${esc(p.id)}')">Edit Price</button></td>
+      <td><button class="icon-btn" title="Edit Price" aria-label="Edit Price" onclick="openProductModal('${esc(p.id)}')">${ICONS.edit}</button></td>
     </tr>`).join('')}</tbody>
   </table>${pager}`;
 }
@@ -951,8 +971,10 @@ function renderCoupons() {
       <td><strong>${esc(c.code)}</strong></td><td>${c.discount_pct}% OFF</td><td>${fmt(c.min_order)}</td>
       <td><span class="status-badge ${c.is_active ? 'st-active' : 'st-paused'}">${c.is_active ? 'Active' : 'Paused'}</span></td>
       <td>
-        <button class="btn-outline" onclick="toggleCoupon('${esc(c.code)}')">${c.is_active ? 'Pause' : 'Activate'}</button>
-        <button class="btn-outline btn-danger" onclick="deleteCoupon('${esc(c.code)}')">Delete</button>
+        <div class="actions-cell">
+          <button class="btn-outline" onclick="toggleCoupon('${esc(c.code)}')">${c.is_active ? 'Pause' : 'Activate'}</button>
+          <button class="icon-btn danger" title="Delete Coupon" aria-label="Delete Coupon" onclick="deleteCoupon('${esc(c.code)}')">${ICONS.trash}</button>
+        </div>
       </td>
     </tr>`).join('')}</tbody>
   </table>`;
