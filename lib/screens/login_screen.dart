@@ -105,14 +105,9 @@ class _LoginScreenState extends State<LoginScreen> {
         body: Stack(
           fit: StackFit.expand,
           children: [
-            const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment(0, -0.35),
-                  radius: 1.15,
-                  colors: [Color(0xFF7D0D26), wine, deepWine],
-                ),
-              ),
+            Image.asset(
+              'assets/images/splash_bg.jpg',
+              fit: BoxFit.cover,
             ),
             if (!widget.popOnSuccess)
               Positioned(

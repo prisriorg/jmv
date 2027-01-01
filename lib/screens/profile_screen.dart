@@ -31,7 +31,11 @@ class ProfileScreen extends StatelessWidget {
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(20),
-                  gradient: const LinearGradient(colors: [deepWine, wine]),
+                  image: const DecorationImage(
+                    image: AssetImage('assets/images/header_bg.jpg'),
+                    fit: BoxFit.cover,
+                    alignment: Alignment(0, -0.2),
+                  ),
                   border: Border.all(color: gold.withValues(alpha: 0.7)),
                 ),
                 child: Column(

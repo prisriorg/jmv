@@ -185,10 +185,10 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 16,
               ),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [deepWine, wine, Color(0xFF8C1633)],
+                image: const DecorationImage(
+                  image: AssetImage('assets/images/header_bg.jpg'),
+                  fit: BoxFit.cover,
+                  alignment: Alignment(0, -0.2),
                 ),
                 border: Border(
                   bottom: BorderSide(
