@@ -16,6 +16,10 @@ async fn admin_panel() -> Html<&'static str> {
     Html(include_str!("../static/admin.html"))
 }
 
+async fn legal_page() -> Html<&'static str> {
+    Html(include_str!("../static/legal.html"))
+}
+
 #[tokio::main]
 async fn main() {
     let _ = dotenvy::dotenv();
@@ -36,6 +40,10 @@ async fn main() {
         .route("/", get(admin_panel))
         .route("/admin", get(admin_panel))
         .route("/admin/", get(admin_panel))
+        .route("/privacy", get(legal_page))
+        .route("/terms", get(legal_page))
+        .route("/returns", get(legal_page))
+        .route("/delete-account", get(legal_page))
         .nest("/api", routes::api_router())
         .layer(cors)
         .with_state(state);
