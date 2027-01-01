@@ -5,9 +5,10 @@ import 'core/theme.dart';
 import 'data/store.dart';
 import 'screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  await store.loadLocalState();
   store.syncFromBackend();
   runApp(const JmvApp());
 }

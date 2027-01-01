@@ -82,7 +82,31 @@ class _HomePageState extends State<HomePage> {
                     : SizedBox(
                         height: 230,
                         child: found.isEmpty
-                            ? const Center(child: Text('No products found'))
+                            ? Center(
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      store.syncError ?? 'No products found',
+                                      textAlign: TextAlign.center,
+                                    ),
+                                    if (store.syncError != null) ...[
+                                      const SizedBox(height: 10),
+                                      FilledButton.icon(
+                                        style: FilledButton.styleFrom(
+                                          backgroundColor: wine,
+                                        ),
+                                        onPressed: store.syncFromBackend,
+                                        icon: const Icon(
+                                          Icons.refresh_rounded,
+                                          size: 18,
+                                        ),
+                                        label: const Text('Retry'),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              )
                             : ListView.separated(
                                 scrollDirection: Axis.horizontal,
                                 padding: const EdgeInsets.fromLTRB(

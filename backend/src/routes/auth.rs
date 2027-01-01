@@ -86,3 +86,54 @@ pub async fn verify_otp(
         phone: format!("+91 {digits}"),
     }))
 }
+
+#[derive(serde::Deserialize)]
+pub struct DeleteAccountRequest {
+    pub phone: String,
+}
+
+pub async fn delete_account(
+    State(state): State<AppState>,
+    Json(payload): Json<DeleteAccountRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let digits: String = payload
+        .phone
+        .chars()
+        .filter(|c| c.is_ascii_digit())
+        .collect();
+    let tail = if digits.len() >= 10 {
+        &digits[digits.len() - 10..]
+    } else {
+        digits.as_str()
+    };
+    if tail.len() != 10 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Valid phone number is required" })),
+        ));
+    }
+
+    let pattern = format!("%{tail}%");
+
+    let _ = sqlx::query("DELETE FROM otp_codes WHERE phone = ?")
+        .bind(tail)
+        .execute(&state.pool)
+        .await;
+
+    let _ = sqlx::query("DELETE FROM addresses WHERE phone LIKE ?")
+        .bind(&pattern)
+        .execute(&state.pool)
+        .await;
+
+    let _ = sqlx::query("DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE address_summary LIKE ?)")
+        .bind(&pattern)
+        .execute(&state.pool)
+        .await;
+
+    let _ = sqlx::query("DELETE FROM orders WHERE address_summary LIKE ?")
+        .bind(&pattern)
+        .execute(&state.pool)
+        .await;
+
+    Ok(Json(json!({ "deleted": true })))
+}

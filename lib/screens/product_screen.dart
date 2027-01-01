@@ -145,7 +145,11 @@ class _ProductPageState extends State<ProductPage> {
       bottomNavigationBar: ListenableBuilder(
         listenable: store,
         builder: (_, _) {
-          final inCart = store.cart.containsKey(p.id);
+          final inCart = store.hasCartVariant(
+            p,
+            size: _size,
+            color: _activeColor(p),
+          );
           return Container(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
             decoration: BoxDecoration(

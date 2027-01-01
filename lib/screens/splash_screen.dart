@@ -5,7 +5,10 @@ import 'package:flutter/services.dart';
 
 import '../core/effects.dart';
 import '../core/theme.dart';
+import '../data/store.dart';
+import 'login_screen.dart';
 import 'onboarding_screen.dart';
+import 'shell_screen.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -45,10 +48,15 @@ class _SplashScreenState extends State<SplashScreen>
   void _openHome() {
     if (!mounted) return;
     HapticFeedback.lightImpact();
+    final Widget next = store.isLoggedIn
+        ? const Shell()
+        : (store.hasSeenOnboarding
+              ? const LoginScreen()
+              : const OnboardingScreen());
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 950),
-        pageBuilder: (_, _, _) => const OnboardingScreen(),
+        pageBuilder: (_, _, _) => next,
         transitionsBuilder: (_, a, _, child) {
           final c = CurvedAnimation(parent: a, curve: Curves.easeInOutCubic);
           return FadeTransition(opacity: c, child: child);

@@ -49,6 +49,7 @@ pub fn api_router() -> Router<AppState> {
         )
         .route("/auth/send-otp", post(auth::send_otp))
         .route("/auth/verify-otp", post(auth::verify_otp))
+        .route("/account/delete", post(auth::delete_account))
         .route("/categories", get(catalog::list_categories))
         .route("/categories/details", get(catalog::list_category_details))
         .route("/products", get(catalog::list_products))

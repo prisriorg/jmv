@@ -178,29 +178,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                       child: Column(
                         children: [
-                          for (final p in products.where(
-                            (e) => store.cart.containsKey(e.id),
-                          ))
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      '${p.name} (${store.sizeOf(p)}) × ${store.cart[p.id]}',
-                                      style: const TextStyle(fontSize: 13),
+                          for (final line in store.cartLines.values)
+                            if (store.findProduct(line.productId) case final p?)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        '${p.name} (${line.color}, ${line.size}) × ${line.qty}',
+                                        style: const TextStyle(fontSize: 13),
+                                      ),
                                     ),
-                                  ),
-                                  Text(
-                                    '₹${p.price * store.cart[p.id]!}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                    Text(
+                                      '₹${p.price * line.qty}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
-                            ),
                           const Divider(height: 14),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,

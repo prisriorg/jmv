@@ -81,7 +81,6 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = _filtered();
     return Scaffold(
       appBar: AppBar(
         backgroundColor: wine,
@@ -93,60 +92,94 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          SizedBox(
-            height: 60,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.all(10),
-              children: [
-                for (final c in <String?>[null, ...categories])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(c ?? 'All'),
-                      selected: c == widget.selected,
-                      selectedColor: gold.withValues(alpha: 0.4),
-                      onSelected: (_) => widget.onSelect(c),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: ListenableBuilder(
-              listenable: store,
-              builder: (_, _) {
-                if (store.isLoading && !store.isSynced) {
-                  return const CategoryGridSkeleton();
-                }
-                if (items.isEmpty) {
-                  return const Center(child: Text('No products found'));
-                }
-                return RefreshIndicator(
-                  color: wine,
-                  onRefresh: store.syncFromBackend,
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(14),
-                    gridDelegate:
-                        const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 0.66,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
+      body: ListenableBuilder(
+        listenable: store,
+        builder: (_, _) {
+          final items = _filtered();
+          return Column(
+            children: [
+              SizedBox(
+                height: 60,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.all(10),
+                  children: [
+                    for (final c in <String?>[null, ...categories])
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          label: Text(c ?? 'All'),
+                          selected: c == widget.selected,
+                          selectedColor: gold.withValues(alpha: 0.4),
+                          onSelected: (_) => widget.onSelect(c),
                         ),
-                    itemCount: items.length,
-                    itemBuilder: (_, i) => Reveal(
-                      delay: i * 80,
-                      child: ProductCard(items[i], tag: 'cat-${items[i].id}'),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ],
+                      ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: store.isLoading && items.isEmpty
+                    ? const CategoryGridSkeleton()
+                    : items.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                store.syncError != null
+                                    ? Icons.wifi_off_rounded
+                                    : Icons.inventory_2_outlined,
+                                size: 48,
+                                color: wine.withValues(alpha: 0.45),
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                store.syncError ?? 'No products found',
+                                textAlign: TextAlign.center,
+                              ),
+                              if (store.syncError != null) ...[
+                                const SizedBox(height: 14),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: wine,
+                                  ),
+                                  onPressed: store.syncFromBackend,
+                                  icon: const Icon(Icons.refresh_rounded),
+                                  label: const Text('Retry'),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      )
+                    : RefreshIndicator(
+                        color: wine,
+                        onRefresh: store.syncFromBackend,
+                        child: GridView.builder(
+                          padding: const EdgeInsets.all(14),
+                          gridDelegate:
+                              const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                childAspectRatio: 0.66,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                              ),
+                          itemCount: items.length,
+                          itemBuilder: (_, i) => Reveal(
+                            delay: i * 80,
+                            child: ProductCard(
+                              items[i],
+                              tag: 'cat-${items[i].id}',
+                            ),
+                          ),
+                        ),
+                      ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

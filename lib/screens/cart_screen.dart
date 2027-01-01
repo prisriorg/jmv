@@ -49,10 +49,12 @@ class _CartScreenState extends State<CartScreen> {
       body: ListenableBuilder(
         listenable: store,
         builder: (_, _) {
-          final items = products
-              .where((p) => store.cart.containsKey(p.id))
-              .toList();
-          if (items.isEmpty) {
+          final entries = <(CartLine, Product)>[];
+          for (final line in store.cartLines.values) {
+            final p = store.findProduct(line.productId);
+            if (p != null) entries.add((line, p));
+          }
+          if (entries.isEmpty) {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
@@ -116,7 +118,7 @@ class _CartScreenState extends State<CartScreen> {
                           ],
                         ),
                       ),
-                    for (final p in items)
+                    for (final (line, p) in entries)
                       Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(10),
@@ -132,7 +134,7 @@ class _CartScreenState extends State<CartScreen> {
                             ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: productImage(
-                                p.image,
+                                store.imageForLine(line, p),
                                 width: 64,
                                 height: 76,
                                 fit: BoxFit.cover,
@@ -152,7 +154,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${store.colorOf(p)} • Size: ${store.sizeOf(p)}',
+                                    '${line.color} • Size: ${line.size}',
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: Colors.grey.shade700,
@@ -160,7 +162,7 @@ class _CartScreenState extends State<CartScreen> {
                                   ),
                                   const SizedBox(height: 4),
                                   Text(
-                                    '₹${p.price * (store.cart[p.id] ?? 1)}',
+                                    '₹${p.price * line.qty}',
                                     style: const TextStyle(
                                       color: wine,
                                       fontWeight: FontWeight.w800,
@@ -175,7 +177,8 @@ class _CartScreenState extends State<CartScreen> {
                               children: [
                                 IconButton(
                                   visualDensity: VisualDensity.compact,
-                                  onPressed: () => store.removeFromCart(p),
+                                  onPressed: () =>
+                                      store.removeCartLine(line.key),
                                   icon: const Icon(
                                     Icons.delete_outline,
                                     color: crimson,
@@ -187,7 +190,8 @@ class _CartScreenState extends State<CartScreen> {
                                   children: [
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () => store.changeQty(p, -1),
+                                      onPressed: () =>
+                                          store.changeLineQty(line.key, -1),
                                       icon: const Icon(
                                         Icons.remove_circle_outline,
                                         color: wine,
@@ -195,14 +199,15 @@ class _CartScreenState extends State<CartScreen> {
                                       ),
                                     ),
                                     Text(
-                                      '${store.cart[p.id]}',
+                                      '${line.qty}',
                                       style: const TextStyle(
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
                                     IconButton(
                                       visualDensity: VisualDensity.compact,
-                                      onPressed: () => store.changeQty(p, 1),
+                                      onPressed: () =>
+                                          store.changeLineQty(line.key, 1),
                                       icon: const Icon(
                                         Icons.add_circle_outline,
                                         color: wine,

@@ -54,10 +54,32 @@ class OrderDetailsScreen extends StatelessWidget {
       body: ListenableBuilder(
         listenable: store,
         builder: (_, _) {
-          final order = store.orders.firstWhere(
-            (o) => o.id == orderId,
-            orElse: () => store.orders.first,
-          );
+          final idx = store.orders.indexWhere((o) => o.id == orderId);
+          if (idx == -1) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.receipt_long_outlined,
+                      size: 56,
+                      color: wine.withValues(alpha: 0.4),
+                    ),
+                    const SizedBox(height: 12),
+                    Text('Order not found', style: serif(20)),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Order $orderId could not be located.',
+                      style: TextStyle(color: Colors.grey.shade700),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          final order = store.orders[idx];
           final cancelled = order.status == 'Cancelled';
 
           return ListView(

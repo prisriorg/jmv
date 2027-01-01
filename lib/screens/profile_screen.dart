@@ -184,7 +184,7 @@ class ProfileScreen extends StatelessWidget {
         backgroundColor: cream,
         title: Text('Delete Account?', style: serif(20)),
         content: const Text(
-          'This will clear your login session, wishlist, and cart data from this device.',
+          'This will permanently delete your account, saved addresses, orders, wishlist, and cart data.',
         ),
         actions: [
           TextButton(
@@ -193,14 +193,15 @@ class ProfileScreen extends StatelessWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: crimson),
-            onPressed: () {
-              store.deleteAccount();
+            onPressed: () async {
               Navigator.pop(ctx);
+              await store.deleteAccount();
+              if (!context.mounted) return;
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   behavior: SnackBarBehavior.floating,
                   backgroundColor: wine,
-                  content: Text('Account data cleared'),
+                  content: Text('Account and associated data deleted'),
                 ),
               );
             },

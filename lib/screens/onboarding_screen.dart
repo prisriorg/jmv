@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/theme.dart';
+import '../data/store.dart';
 import 'login_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -41,6 +42,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _finish() {
     HapticFeedback.lightImpact();
+    store.markOnboardingSeen();
     Navigator.of(context).pushReplacement(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 800),
