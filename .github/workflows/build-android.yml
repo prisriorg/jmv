@@ -98,6 +98,30 @@ jobs:
           name: jmv-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
 
+      - name: Publish GitHub Release (Auto)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          FULL_VER=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '\r')
+          VER_NAME=$(echo "$FULL_VER" | cut -d'+' -f1)
+          VER_CODE=$(echo "$FULL_VER" | cut -d'+' -f2)
+          TAG="v${VER_NAME}-b${VER_CODE}"
+          TITLE="JMV v${VER_NAME} (Build ${VER_CODE})"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              build/app/outputs/bundle/release/app-release.aab \
+              build/app/outputs/flutter-apk/app-release.apk \
+              --clobber
+          else
+            gh release create "$TAG" \
+              build/app/outputs/bundle/release/app-release.aab \
+              build/app/outputs/flutter-apk/app-release.apk \
+              --target main \
+              --title "$TITLE" \
+              --latest \
+              --generate-notes
+          fi
+
       - name: Upload Generated Keystore Artifact (first run only)
         if: steps.keystore.outputs.generated == 'true'
         uses: actions/upload-artifact@v4
