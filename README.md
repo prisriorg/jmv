@@ -57,6 +57,14 @@
 
 ---
 
+## 🖥️ Admin Panel
+
+<p align="center">
+  <img src="docs/screenshots/admin_dashboard.webp" alt="JMV Admin Dashboard" width="96%" />
+</p>
+
+---
+
 ## ✨ Features
 
 ### Flutter App (`org.prisri.jmv`)
