@@ -12,6 +12,10 @@ use tower_http::cors::{Any, CorsLayer};
 use crate::config::Config;
 use crate::state::AppState;
 
+async fn landing_page() -> Html<&'static str> {
+    Html(include_str!("../static/landing.html"))
+}
+
 async fn admin_panel() -> Html<&'static str> {
     Html(include_str!("../static/admin.html"))
 }
@@ -37,7 +41,7 @@ async fn main() {
         .allow_headers(Any);
 
     let app = Router::new()
-        .route("/", get(admin_panel))
+        .route("/", get(landing_page))
         .route("/admin", get(admin_panel))
         .route("/admin/", get(admin_panel))
         .route("/privacy", get(legal_page))

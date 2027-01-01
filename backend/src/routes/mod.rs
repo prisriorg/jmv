@@ -18,6 +18,9 @@ pub fn api_router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health::health))
         .route("/media/config", get(media::media_config))
+        .route("/coupons", get(admin::list_coupons))
+        .route("/admin/login", post(admin::login))
+        .route("/admin/logout", post(admin::logout))
         .route("/admin/stats", get(admin::stats))
         .route("/admin/products", post(admin::create_product))
         .route(

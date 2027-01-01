@@ -247,7 +247,7 @@ class Store extends ChangeNotifier {
         ApiService.getList('/addresses'),
         ApiService.getList('/orders'),
         ApiService.getList('/notifications'),
-        ApiService.getList('/admin/coupons'),
+        ApiService.getList('/coupons'),
       ]);
 
       final liveProducts = results[0].map(Product.fromJson).toList();

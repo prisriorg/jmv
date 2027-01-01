@@ -81,6 +81,11 @@ CREATE TABLE IF NOT EXISTS coupons (
     min_order INTEGER NOT NULL DEFAULT 0,
     is_active INTEGER NOT NULL DEFAULT 1
 );
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token TEXT PRIMARY KEY,
+    created_at INTEGER NOT NULL
+);
 "#;
 
 pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JMV — Jai Maa Vaishno Garments &amp; Shumitra Saree Ghar</title>
+<style>
+  :root {
+    --wine: #6B0A1E;
+    --deep: #260208;
+    --gold: #F2B85B;
+    --light-gold: #FFE0A3;
+    --cream: #FDEFE0;
+    --card: #FFF9F2;
+    --text: #2D181A;
+    --muted: #6C5557;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--cream);
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .hero {
+    background: radial-gradient(circle at 50% 18%, #7D0D26 0%, var(--wine) 48%, var(--deep) 100%);
+    color: var(--light-gold);
+    padding: 64px 20px 56px;
+    text-align: center;
+    border-bottom: 2px solid var(--gold);
+  }
+  .badge {
+    display: inline-block;
+    border: 1px solid rgba(242, 184, 91, 0.55);
+    color: var(--light-gold);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 14px;
+    border-radius: 999px;
+    margin-bottom: 16px;
+  }
+  .hero h1 { font-size: clamp(26px, 5vw, 42px); font-weight: 800; }
+  .hero p { color: #F7DFC4; max-width: 600px; margin: 12px auto 26px; font-size: 15.5px; }
+  .cta {
+    display: inline-block;
+    background: linear-gradient(90deg, #F3B758, var(--light-gold));
+    color: var(--deep);
+    text-decoration: none;
+    font-weight: 800;
+    padding: 13px 28px;
+    border-radius: 999px;
+    font-size: 15px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.28);
+  }
+  main { max-width: 960px; margin: 36px auto; padding: 0 18px 48px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(242, 184, 91, 0.55);
+    border-radius: 16px;
+    padding: 20px;
+  }
+  .card h3 { color: var(--wine); font-size: 16px; margin-bottom: 6px; }
+  .card p { font-size: 14px; color: var(--muted); }
+  footer {
+    text-align: center;
+    padding: 24px 16px 36px;
+    color: var(--muted);
+    font-size: 13px;
+    border-top: 1px solid rgba(242, 184, 91, 0.4);
+  }
+  footer a { color: var(--wine); text-decoration: none; font-weight: 600; margin: 0 10px; }
+</style>
+</head>
+<body>
+  <section class="hero">
+    <div class="badge">Official Store • org.prisri.jmv</div>
+    <h1>Jai Maa Vaishno Garments &amp; Shumitra Saree Ghar</h1>
+    <p>Curated Indian ethnic, bridal, and festive fashion — Sarees, Kurtis, Suits, Lehengas &amp; Men's Wear delivered across India.</p>
+    <a class="cta" href="https://github.com/prisriorg/jmv/releases/latest/download/app-release.apk">Download Android App (APK)</a>
+  </section>
+
+  <main>
+    <div class="grid">
+      <div class="card"><h3>Curated Ethnic Wear</h3><p>Handpicked silk sarees, bridal lehengas, embroidered kurtis, festive suits, and royal men's wear.</p></div>
+      <div class="card"><h3>Easy Checkout &amp; COD</h3><p>Order with Cash on Delivery, UPI, or Card, plus free delivery on orders above ₹999.</p></div>
+      <div class="card"><h3>Live Order Tracking</h3><p>Track every order from confirmation to delivery with instant notifications.</p></div>
+      <div class="card"><h3>7-Day Easy Returns</h3><p>Simple return and exchange policy on unworn garments with original tags.</p></div>
+    </div>
+  </main>
+
+  <footer>
+    <div style="margin-bottom:8px;">
+      <a href="/privacy">Privacy Policy</a>
+      <a href="/terms">Terms &amp; Conditions</a>
+      <a href="/returns">Return &amp; Refund Policy</a>
+      <a href="/delete-account">Delete Account</a>
+    </div>
+    <div>© 2027 Jai Maa Vaishno Garments &amp; Shumitra Saree Ghar</div>
+  </footer>
+</body>
+</html>

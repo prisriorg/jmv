@@ -4,6 +4,7 @@ pub struct Config {
     pub database_url: String,
     pub r2_bucket: String,
     pub r2_public_base_url: Option<String>,
+    pub admin_password: String,
 }
 
 impl Config {
@@ -24,11 +25,15 @@ impl Config {
             .map(|s| s.trim().trim_end_matches('/').to_string())
             .filter(|s| !s.is_empty());
 
+        let admin_password =
+            std::env::var("ADMIN_PASSWORD").unwrap_or_else(|_| "jmv-admin-2027".to_string());
+
         Self {
             port,
             database_url,
             r2_bucket,
             r2_public_base_url,
+            admin_password,
         }
     }
 

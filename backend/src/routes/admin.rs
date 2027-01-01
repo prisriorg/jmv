@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    http::StatusCode,
+    http::{HeaderMap, StatusCode},
     Json,
 };
 use serde::{Deserialize, Serialize};
@@ -8,6 +8,88 @@ use serde_json::{json, Value};
 
 use crate::models::Product;
 use crate::state::AppState;
+
+#[derive(Debug, Deserialize)]
+pub struct AdminLoginRequest {
+    pub password: String,
+}
+
+async fn require_admin(
+    state: &AppState,
+    headers: &HeaderMap,
+) -> Result<(), (StatusCode, Json<Value>)> {
+    let token = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .map(str::trim)
+        .unwrap_or("");
+    if token.is_empty() {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Admin login required" })),
+        ));
+    }
+    let exists: Option<(String,)> =
+        sqlx::query_as("SELECT token FROM admin_sessions WHERE token = ?")
+            .bind(token)
+            .fetch_optional(&state.pool)
+            .await
+            .ok()
+            .flatten();
+    if exists.is_none() {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid or expired admin session" })),
+        ));
+    }
+    Ok(())
+}
+
+pub async fn login(
+    State(state): State<AppState>,
+    Json(payload): Json<AdminLoginRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    if payload.password != state.config.admin_password {
+        return Err((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "error": "Invalid admin password" })),
+        ));
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    let token = format!("jmv-adm-{now}-{:x}", std::process::id());
+    let created_at = (now / 1_000_000_000) as i64;
+    sqlx::query("INSERT INTO admin_sessions (token, created_at) VALUES (?, ?)")
+        .bind(&token)
+        .bind(created_at)
+        .execute(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Failed to create session" })),
+            )
+        })?;
+    Ok(Json(json!({ "token": token })))
+}
+
+pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> StatusCode {
+    if let Some(token) = headers
+        .get("authorization")
+        .and_then(|v| v.to_str().ok())
+        .and_then(|s| s.strip_prefix("Bearer "))
+        .map(str::trim)
+    {
+        let _ = sqlx::query("DELETE FROM admin_sessions WHERE token = ?")
+            .bind(token)
+            .execute(&state.pool)
+            .await;
+    }
+    StatusCode::NO_CONTENT
+}
 
 #[derive(Debug, Deserialize)]
 pub struct CreateProductRequest {
@@ -52,7 +134,9 @@ pub struct CreateCategoryRequest {
 
 pub async fn stats(
     State(state): State<AppState>,
+    headers: HeaderMap,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let (total_products,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM products")
         .fetch_one(&state.pool)
         .await
@@ -122,8 +206,10 @@ pub async fn stats(
 
 pub async fn create_product(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<CreateProductRequest>,
 ) -> Result<(StatusCode, Json<Product>), (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     if payload.name.trim().is_empty() || payload.price == 0 {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -181,9 +267,11 @@ pub async fn create_product(
 
 pub async fn update_product(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id): Path<String>,
     Json(payload): Json<CreateProductRequest>,
 ) -> Result<Json<Product>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     if payload.name.trim().is_empty() || payload.price == 0 {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -236,8 +324,10 @@ pub async fn update_product(
 
 pub async fn delete_product(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id): Path<String>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let res = sqlx::query("DELETE FROM products WHERE id = ?")
         .bind(&id)
         .execute(&state.pool)
@@ -260,9 +350,11 @@ pub async fn delete_product(
 
 pub async fn update_order_status(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(id): Path<String>,
     Json(payload): Json<UpdateOrderStatusRequest>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let status = payload.status.trim();
     let step_index: i64 = match status {
         "Confirmed" => 0,
@@ -340,8 +432,10 @@ pub async fn list_coupons(State(state): State<AppState>) -> Json<Vec<CouponDto>>
 
 pub async fn create_coupon(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<CreateCouponRequest>,
 ) -> Result<(StatusCode, Json<CouponDto>), (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let code = payload.code.trim().to_uppercase();
     if code.is_empty() || payload.discount_pct <= 0 || payload.discount_pct > 90 {
         return Err((
@@ -380,8 +474,10 @@ pub async fn create_coupon(
 
 pub async fn toggle_coupon(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(code): Path<String>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let res = sqlx::query(
         "UPDATE coupons SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE code = ?",
     )
@@ -405,8 +501,10 @@ pub async fn toggle_coupon(
 
 pub async fn delete_coupon(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(code): Path<String>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let res = sqlx::query("DELETE FROM coupons WHERE code = ?")
         .bind(code.trim().to_uppercase())
         .execute(&state.pool)
@@ -428,8 +526,10 @@ pub async fn delete_coupon(
 
 pub async fn create_notification(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<CreateNotificationRequest>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     if payload.title.trim().is_empty() || payload.body.trim().is_empty() {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -460,8 +560,10 @@ pub async fn create_notification(
 
 pub async fn create_category(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<CreateCategoryRequest>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let name = payload.name.trim();
     if name.is_empty() {
         return Err((
@@ -489,8 +591,10 @@ pub async fn create_category(
 
 pub async fn delete_category(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Path(name): Path<String>,
 ) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
     let _ = sqlx::query("DELETE FROM categories WHERE name = ?")
         .bind(&name)
         .execute(&state.pool)

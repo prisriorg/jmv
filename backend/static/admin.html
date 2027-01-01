@@ -285,6 +285,20 @@
 </style>
 </head>
 <body>
+<!-- Admin Login Gate -->
+<div id="login-gate" style="position:fixed;inset:0;background:radial-gradient(circle at 50% 20%,#7D0D26 0%,#6B0A1E 48%,#260208 100%);display:grid;place-items:center;padding:20px;z-index:200;">
+  <div style="background:#FFFFFF;border-radius:22px;padding:28px 26px;width:100%;max-width:390px;box-shadow:0 24px 60px rgba(0,0,0,0.35);border:1.5px solid #F2B85B;text-align:center;">
+    <div style="font-size:26px;font-weight:800;color:#8C1633;letter-spacing:0.6px;">JMV Admin</div>
+    <div style="font-size:12.5px;color:#7C6E70;margin:4px 0 20px;">Jai Maa Vaishno Garments &amp; Shumitra Saree Ghar</div>
+    <div class="field" style="text-align:left;">
+      <label>Admin Password</label>
+      <input class="input" id="login-pass" type="password" placeholder="Enter admin password" onkeydown="if(event.key==='Enter')doAdminLogin()" />
+    </div>
+    <div id="login-err" style="color:#B30D36;font-size:12.5px;font-weight:600;min-height:18px;margin-bottom:8px;"></div>
+    <button class="btn-primary" style="width:100%;padding:12px;" onclick="doAdminLogin()">Sign In →</button>
+  </div>
+</div>
+
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
 <div class="shell">
   <div class="mobile-bar">
@@ -321,6 +335,7 @@
 
     <div class="sidebar-footer">
       <button class="nav-btn" onclick="loadAll()"><span class="nav-ico">↻</span> Refresh Data</button>
+      <button class="nav-btn" style="color:#B30D36;" onclick="doAdminLogout()"><span class="nav-ico">↪</span> Logout</button>
     </div>
   </aside>
 
@@ -602,19 +617,64 @@ document.querySelectorAll('#chart-seg button').forEach(b => b.addEventListener('
   renderChart();
 }));
 
+function getToken() { return localStorage.getItem('jmv_admin_token') || ''; }
+function showLogin(msg = '') {
+  document.getElementById('login-gate').style.display = 'grid';
+  document.getElementById('login-err').textContent = msg;
+}
+function hideLogin() {
+  document.getElementById('login-gate').style.display = 'none';
+  document.getElementById('login-err').textContent = '';
+}
+async function authFetch(url, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {}, { 'Authorization': 'Bearer ' + getToken() });
+  const res = await fetch(url, Object.assign({}, opts, { headers }));
+  if (res.status === 401) {
+    localStorage.removeItem('jmv_admin_token');
+    showLogin('Session expired. Please sign in again.');
+    throw new Error('Unauthorized');
+  }
+  return res;
+}
+async function doAdminLogin() {
+  const password = document.getElementById('login-pass').value;
+  if (!password) return showLogin('Enter admin password');
+  const res = await fetch('/api/admin/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password }),
+  });
+  if (!res.ok) return showLogin('Invalid password');
+  const data = await res.json();
+  localStorage.setItem('jmv_admin_token', data.token);
+  document.getElementById('login-pass').value = '';
+  hideLogin();
+  loadAll();
+}
+async function doAdminLogout() {
+  await fetch('/api/admin/logout', { method: 'POST', headers: { 'Authorization': 'Bearer ' + getToken() } });
+  localStorage.removeItem('jmv_admin_token');
+  toggleDrawer(false);
+  showLogin();
+}
+
 async function loadAll() {
-  const [stats, categories, products, orders, addresses, notifications, coupons] = await Promise.all([
-    fetch('/api/admin/stats').then(r => r.json()),
-    fetch('/api/categories').then(r => r.json()),
-    fetch('/api/products').then(r => r.json()),
-    fetch('/api/orders').then(r => r.json()),
-    fetch('/api/addresses').then(r => r.json()),
-    fetch('/api/notifications').then(r => r.json()),
-    fetch('/api/admin/coupons').then(r => r.json()),
-  ]);
-  Object.assign(state, { stats, categories, products, orders, addresses, notifications, coupons });
-  syncCategorySelects();
-  renderAll();
+  if (!getToken()) return showLogin();
+  try {
+    const [stats, categories, products, orders, addresses, notifications, coupons] = await Promise.all([
+      authFetch('/api/admin/stats').then(r => r.json()),
+      fetch('/api/categories').then(r => r.json()),
+      fetch('/api/products').then(r => r.json()),
+      fetch('/api/orders').then(r => r.json()),
+      fetch('/api/addresses').then(r => r.json()),
+      fetch('/api/notifications').then(r => r.json()),
+      fetch('/api/coupons').then(r => r.json()),
+    ]);
+    hideLogin();
+    Object.assign(state, { stats, categories, products, orders, addresses, notifications, coupons });
+    syncCategorySelects();
+    renderAll();
+  } catch (_) {}
 }
 
 function syncCategorySelects() {
@@ -874,7 +934,7 @@ async function submitProduct() {
     image: document.getElementById('f-img').value,
   };
   if (!payload.name || !payload.price) return toast('Enter product name and price');
-  await fetch(id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products', {
+  await authFetch(id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products', {
     method: id ? 'PUT' : 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
@@ -886,7 +946,7 @@ async function submitProduct() {
 
 async function deleteProduct(id) {
   if (!confirm('Delete this product?')) return;
-  await fetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  await authFetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
   toast('Product deleted');
   loadAll();
 }
@@ -894,7 +954,7 @@ async function deleteProduct(id) {
 async function addCategory() {
   const name = document.getElementById('new-cat-name').value.trim();
   if (!name) return;
-  await fetch('/api/admin/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  await authFetch('/api/admin/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
   document.getElementById('new-cat-name').value = '';
   toast('Category added');
   loadAll();
@@ -902,13 +962,13 @@ async function addCategory() {
 
 async function deleteCategory(name) {
   if (!confirm(`Delete category "${name}"?`)) return;
-  await fetch(`/api/admin/categories/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  await authFetch(`/api/admin/categories/${encodeURIComponent(name)}`, { method: 'DELETE' });
   toast('Category deleted');
   loadAll();
 }
 
 async function updateStatus(id, status) {
-  await fetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
+  await authFetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
     method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
   });
   toast(`Order ${id} → ${status}`);
@@ -920,21 +980,21 @@ async function addCoupon() {
   const discount_pct = Number(document.getElementById('cp-pct').value);
   const min_order = Number(document.getElementById('cp-min').value || 0);
   if (!code || !discount_pct) return toast('Enter code & discount %');
-  await fetch('/api/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, discount_pct, min_order }) });
+  await authFetch('/api/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, discount_pct, min_order }) });
   document.getElementById('cp-code').value = '';
   toast('Coupon saved');
   loadAll();
 }
 
 async function toggleCoupon(code) {
-  await fetch(`/api/admin/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PATCH' });
+  await authFetch(`/api/admin/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PATCH' });
   toast('Coupon updated');
   loadAll();
 }
 
 async function deleteCoupon(code) {
   if (!confirm(`Delete coupon ${code}?`)) return;
-  await fetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' });
+  await authFetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' });
   toast('Coupon deleted');
   loadAll();
 }
@@ -943,7 +1003,7 @@ async function sendNotification() {
   const title = document.getElementById('nt-title').value.trim();
   const body = document.getElementById('nt-body').value.trim();
   if (!title || !body) return toast('Enter title and message');
-  await fetch('/api/admin/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) });
+  await authFetch('/api/admin/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) });
   document.getElementById('nt-title').value = '';
   document.getElementById('nt-body').value = '';
   toast('Notification sent!');
