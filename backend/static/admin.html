@@ -139,6 +139,18 @@
     font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
   }
   .actions-cell { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .cat-card {
+    background: #FFFFFF; border: 1px solid var(--border); border-radius: 16px;
+    overflow: hidden; display: flex; flex-direction: column; transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .cat-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(107, 10, 30, 0.08); }
+  .cat-cover {
+    width: 100%; height: 148px; object-fit: cover; background: #F7EFEF;
+    display: grid; place-items: center; color: var(--wine); font-size: 32px; font-weight: 800;
+  }
+  .cat-body { padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .cat-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
   .icon-btn {
     width: 34px; height: 34px; border-radius: 10px; border: 1px solid #E5D4D6;
     background: #FFFFFF; color: var(--wine); display: inline-grid; place-items: center;
@@ -490,12 +502,43 @@
     <!-- CATEGORIES -->
     <section id="view-categories" class="view">
       <div class="card">
-        <div class="card-head"><span>Categories Management</span></div>
-        <div class="toolbar">
-          <input class="input" id="new-cat-name" placeholder="New category name..." />
-          <button class="btn-primary" onclick="addCategory()">+ Add Category</button>
+        <div class="card-head">
+          <span>Categories Management</span>
+          <button class="btn-primary" onclick="openCategoryForm()">+ Add Category</button>
         </div>
-        <div class="table-wrap" id="categories-wrap"></div>
+        <div id="categories-wrap"></div>
+      </div>
+    </section>
+
+    <!-- FULL-PAGE: ADD / EDIT CATEGORY -->
+    <section id="view-category-form" class="view">
+      <div class="toolbar" style="margin-bottom:16px;">
+        <button class="btn-outline" onclick="switchView('categories')">← Back to Categories</button>
+      </div>
+      <div class="product-form-grid">
+        <div class="card">
+          <div class="card-head"><span id="cat-form-title">Add New Category</span></div>
+          <input type="hidden" id="cf-old-name" />
+          <div class="field"><label>Category Name</label><input class="input" id="cf-name" placeholder="e.g. Bridal Sarees" /></div>
+          <div class="field"><label>Display Order</label><input class="input" id="cf-order" type="number" min="0" value="0" /></div>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
+            <button class="btn-outline" onclick="switchView('categories')">Cancel</button>
+            <button class="btn-primary" onclick="submitCategory()">Save Category</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Category Image</span></div>
+          <input type="hidden" id="cf-img" value="" />
+          <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1.5px dashed #DFC6C9;background:#FFF9F9;border-radius:16px;padding:24px 16px;cursor:pointer;text-align:center;">
+            <img id="cf-img-preview" class="thumb" src="" alt="" style="width:180px;height:180px;border-radius:14px;display:none;" />
+            <div>
+              <div id="cf-upload-label" style="font-size:14px;font-weight:700;color:var(--wine);">Upload Category Photo</div>
+              <div id="cf-upload-hint" style="font-size:12px;color:var(--muted);margin-top:4px;">JPG / PNG / WebP • Auto-optimized for fast loading</div>
+            </div>
+            <span class="btn-outline" style="pointer-events:none;">Choose File</span>
+            <input type="file" id="cf-img-file" accept="image/*" style="display:none;" onchange="handleCategoryImageUpload(this.files[0])" />
+          </label>
+        </div>
       </div>
     </section>
 
@@ -742,13 +785,14 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const state = { stats:{}, invSummary:{}, invLogs:[], categories:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly', page: { products: 1, orders: 1, inventory: 1, customers: 1, tx: 1 }, perPage: 8 };
+const state = { stats:{}, invSummary:{}, invLogs:[], categories:[], categoryDetails:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly', page: { products: 1, orders: 1, inventory: 1, customers: 1, tx: 1 }, perPage: 8 };
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles = {
   dashboard:['Have a good day, Admin!','Manage your orders, catalog, and store performance.'],
   products:['Products Catalog','Add, edit, or remove store products.'],
-  categories:['Categories','Organize your ethnic wear collections.'],
+  categories:['Categories','Organize your ethnic wear collections with cover images.'],
+  'category-form':['Category Editor','Add or update category name, display order, and cover image.'],
   orders:['Orders Management','Filter, view details, and update order statuses.'],
   inventory:['Inventory Management','Track stock levels, SKUs, low-stock alerts, and movement history.'],
   'inventory-edit':['Stock Settings','Update SKU, alert threshold, stock count, or log a restock.'],
@@ -777,7 +821,7 @@ function switchView(name, updateHash = true) {
   if (!document.getElementById('view-' + name)) name = 'dashboard';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
-  const navKey = name === 'product-form' ? 'products' : (name === 'order-detail' ? 'orders' : (name === 'inventory-edit' ? 'inventory' : name));
+  const navKey = name === 'product-form' ? 'products' : (name === 'order-detail' ? 'orders' : (name === 'inventory-edit' ? 'inventory' : (name === 'category-form' ? 'categories' : name)));
   document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === navKey));
   const [h, p] = titles[name] || titles.dashboard;
   document.getElementById('page-title').textContent = h;
@@ -846,11 +890,12 @@ async function doAdminLogout() {
 async function loadAll() {
   if (!getToken()) return showLogin();
   try {
-    const [stats, invSummary, invLogs, categories, products, orders, addresses, notifications, coupons] = await Promise.all([
+    const [stats, invSummary, invLogs, categories, categoryDetails, products, orders, addresses, notifications, coupons] = await Promise.all([
       authFetch('/api/admin/stats').then(r => r.json()),
       authFetch('/api/admin/inventory/summary').then(r => r.json()).catch(() => ({})),
       authFetch('/api/admin/inventory/logs').then(r => r.json()).catch(() => []),
       fetch('/api/categories').then(r => r.json()),
+      fetch('/api/categories/details').then(r => r.json()).catch(() => []),
       fetch('/api/products').then(r => r.json()),
       fetch('/api/orders').then(r => r.json()),
       fetch('/api/addresses').then(r => r.json()),
@@ -858,7 +903,7 @@ async function loadAll() {
       fetch('/api/coupons').then(r => r.json()),
     ]);
     hideLogin();
-    Object.assign(state, { stats, invSummary, invLogs: Array.isArray(invLogs) ? invLogs : [], categories, products, orders, addresses, notifications, coupons });
+    Object.assign(state, { stats, invSummary, invLogs: Array.isArray(invLogs) ? invLogs : [], categories, categoryDetails: Array.isArray(categoryDetails) ? categoryDetails : [], products, orders, addresses, notifications, coupons });
     syncCategorySelects();
     renderAll();
   } catch (_) {}
@@ -1030,13 +1075,109 @@ function renderProducts() {
 
 function renderCategories() {
   const el = document.getElementById('categories-wrap');
-  el.innerHTML = `<table>
-    <thead><tr><th>Category</th><th>Products</th><th>Action</th></tr></thead>
-    <tbody>${state.categories.map(c => {
-      const cnt = state.products.filter(p => p.category === c).length;
-      return `<tr><td><strong>${esc(c)}</strong></td><td>${cnt} items</td><td><button class="icon-btn danger" title="Delete Category" aria-label="Delete Category" onclick="deleteCategory('${esc(c)}')">${ICONS.trash}</button></td></tr>`;
-    }).join('')}</tbody>
-  </table>`;
+  const list = state.categoryDetails.length
+    ? state.categoryDetails
+    : state.categories.map((name, i) => ({
+        name,
+        image: '',
+        sort_order: i,
+        product_count: state.products.filter(p => p.category === name).length,
+      }));
+  if (!list.length) {
+    el.innerHTML = '<div class="empty">No categories yet. Click "+ Add Category" to create one.</div>';
+    return;
+  }
+  el.innerHTML = `<div class="cat-grid">${list.map(c => {
+    const initial = esc((c.name || '?').charAt(0).toUpperCase());
+    return `<div class="cat-card">
+      ${c.image
+        ? `<img class="cat-cover" src="${esc(c.image)}" alt="${esc(c.name)}" />`
+        : `<div class="cat-cover">${initial}</div>`}
+      <div class="cat-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <strong style="font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(c.name)}</strong>
+          <span style="font-size:11px;color:var(--muted);white-space:nowrap;">#${c.sort_order ?? 0}</span>
+        </div>
+        <div class="cat-foot">
+          <span class="pill-rose">${c.product_count ?? 0} items</span>
+          <div class="actions-cell">
+            <button class="icon-btn" title="Edit Category" aria-label="Edit Category" onclick="openCategoryForm('${esc(c.name)}')">${ICONS.edit}</button>
+            <button class="icon-btn danger" title="Delete Category" aria-label="Delete Category" onclick="deleteCategory('${esc(c.name)}')">${ICONS.trash}</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function openCategoryForm(name = '') {
+  const c = state.categoryDetails.find(x => x.name === name);
+  document.getElementById('cat-form-title').textContent = c ? 'Edit Category' : 'Add New Category';
+  document.getElementById('cf-old-name').value = c ? c.name : '';
+  document.getElementById('cf-name').value = c ? c.name : '';
+  document.getElementById('cf-order').value = c ? (c.sort_order ?? 0) : state.categories.length;
+  document.getElementById('cf-img').value = c ? (c.image || '') : '';
+  document.getElementById('cf-img-file').value = '';
+  const prev = document.getElementById('cf-img-preview');
+  if (c && c.image) {
+    prev.src = c.image;
+    prev.style.display = 'block';
+    document.getElementById('cf-upload-label').textContent = 'Change Category Photo';
+  } else {
+    prev.src = '';
+    prev.style.display = 'none';
+    document.getElementById('cf-upload-label').textContent = 'Upload Category Photo';
+  }
+  document.getElementById('cf-upload-hint').textContent = 'JPG / PNG / WebP • Auto-optimized for fast loading';
+  switchView('category-form');
+}
+
+async function handleCategoryImageUpload(file) {
+  if (!file) return;
+  const label = document.getElementById('cf-upload-label');
+  const hint = document.getElementById('cf-upload-hint');
+  label.textContent = 'Optimizing & uploading...';
+  hint.textContent = 'Converting to fast WebP format';
+  try {
+    const out = await uploadFileOptimized(file);
+    document.getElementById('cf-img').value = out.url;
+    const prev = document.getElementById('cf-img-preview');
+    prev.src = out.url;
+    prev.style.display = 'block';
+    label.textContent = 'Image Uploaded ✓';
+    hint.textContent = `${out.origKB} KB → ${out.webpKB} KB WebP (fast load ready)`;
+    toast('Category image uploaded!');
+  } catch (e) {
+    label.textContent = 'Upload failed — try again';
+    hint.textContent = e.message || 'Please choose a valid image';
+    toast(e.message || 'Upload failed');
+  }
+}
+
+async function submitCategory() {
+  const oldName = document.getElementById('cf-old-name').value.trim();
+  const payload = {
+    name: document.getElementById('cf-name').value.trim(),
+    sort_order: Number(document.getElementById('cf-order').value || 0),
+    image: document.getElementById('cf-img').value.trim(),
+  };
+  if (!payload.name) return toast('Enter category name');
+  try {
+    const res = await authFetch(oldName ? `/api/admin/categories/${encodeURIComponent(oldName)}` : '/api/admin/categories', {
+      method: oldName ? 'PUT' : 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Could not save category');
+    }
+    toast(oldName ? 'Category updated' : 'Category added');
+    switchView('categories');
+    loadAll();
+  } catch (e) {
+    toast(e.message || 'Save failed');
+  }
 }
 
 function stockStatus(p) {
@@ -1571,7 +1712,7 @@ function exportTransactionsCsv() {
 }
 
 const initialView = location.hash.replace('#', '') || 'dashboard';
-switchView(initialView === 'product-form' ? 'products' : (initialView === 'order-detail' ? 'orders' : (initialView === 'inventory-edit' ? 'inventory' : initialView)), false);
+switchView(initialView === 'product-form' ? 'products' : (initialView === 'order-detail' ? 'orders' : (initialView === 'inventory-edit' ? 'inventory' : (initialView === 'category-form' ? 'categories' : initialView))), false);
 loadAll();
 </script>
 </body>

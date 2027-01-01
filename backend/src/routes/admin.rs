@@ -139,6 +139,10 @@ pub struct CreateNotificationRequest {
 #[derive(Debug, Deserialize)]
 pub struct CreateCategoryRequest {
     pub name: String,
+    #[serde(default)]
+    pub image: Option<String>,
+    #[serde(default)]
+    pub sort_order: Option<i64>,
 }
 
 pub async fn stats(
@@ -695,18 +699,99 @@ pub async fn create_category(
         .fetch_one(&state.pool)
         .await
         .unwrap_or((0,));
-    sqlx::query("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)")
-        .bind(name)
-        .bind(count)
-        .execute(&state.pool)
-        .await
-        .map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": "Failed to add category" })),
-            )
-        })?;
+    let image = payload.image.as_deref().unwrap_or("").trim().to_string();
+    let sort_order = payload.sort_order.unwrap_or(count);
+    sqlx::query(
+        "INSERT INTO categories (name, sort_order, image) VALUES (?, ?, ?)
+         ON CONFLICT(name) DO UPDATE SET sort_order = excluded.sort_order, image = excluded.image",
+    )
+    .bind(name)
+    .bind(sort_order)
+    .bind(&image)
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to add category" })),
+        )
+    })?;
     Ok(StatusCode::CREATED)
+}
+
+pub async fn update_category(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+    Path(old_name): Path<String>,
+    Json(payload): Json<CreateCategoryRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
+    let new_name = payload.name.trim();
+    if new_name.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Category name is required" })),
+        ));
+    }
+    let image = payload.image.as_deref().unwrap_or("").trim().to_string();
+    let existing: Option<(i64,)> =
+        sqlx::query_as("SELECT sort_order FROM categories WHERE name = ?")
+            .bind(&old_name)
+            .fetch_optional(&state.pool)
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "Database error" })),
+                )
+            })?;
+    let Some((current_order,)) = existing else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Category not found" })),
+        ));
+    };
+    let sort_order = payload.sort_order.unwrap_or(current_order);
+
+    if new_name != old_name {
+        sqlx::query("UPDATE categories SET name = ?, sort_order = ?, image = ? WHERE name = ?")
+            .bind(new_name)
+            .bind(sort_order)
+            .bind(&image)
+            .bind(&old_name)
+            .execute(&state.pool)
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::BAD_REQUEST,
+                    Json(json!({ "error": "Category name already exists or invalid" })),
+                )
+            })?;
+        let _ = sqlx::query("UPDATE products SET category = ? WHERE category = ?")
+            .bind(new_name)
+            .bind(&old_name)
+            .execute(&state.pool)
+            .await;
+    } else {
+        sqlx::query("UPDATE categories SET sort_order = ?, image = ? WHERE name = ?")
+            .bind(sort_order)
+            .bind(&image)
+            .bind(&old_name)
+            .execute(&state.pool)
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "Failed to update category" })),
+                )
+            })?;
+    }
+
+    Ok(Json(json!({
+        "name": new_name,
+        "sort_order": sort_order,
+        "image": if image.is_empty() { String::new() } else { state.config.resolve_image_url(&image) }
+    })))
 }
 
 pub async fn delete_category(

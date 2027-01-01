@@ -3,11 +3,19 @@ use axum::{
     http::StatusCode,
     Json,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
 use crate::models::{Product, ProductVariant};
 use crate::state::AppState;
+
+#[derive(Debug, Serialize)]
+pub struct CategoryDto {
+    pub name: String,
+    pub image: String,
+    pub sort_order: i64,
+    pub product_count: i64,
+}
 
 #[derive(Debug, Deserialize)]
 pub struct ProductQuery {
@@ -30,6 +38,41 @@ pub async fn list_categories(
                 )
             })?;
     Ok(Json(rows.into_iter().map(|(n,)| n).collect()))
+}
+
+pub async fn list_category_details(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<CategoryDto>>, (StatusCode, Json<Value>)> {
+    let rows: Vec<(String, String, i64, i64)> = sqlx::query_as(
+        "SELECT c.name, COALESCE(c.image, ''), c.sort_order, COUNT(p.id)
+         FROM categories c
+         LEFT JOIN products p ON p.category = c.name
+         GROUP BY c.name
+         ORDER BY c.sort_order ASC, c.name ASC",
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to load categories" })),
+        )
+    })?;
+
+    Ok(Json(
+        rows.into_iter()
+            .map(|(name, image, sort_order, product_count)| CategoryDto {
+                name,
+                image: if image.is_empty() {
+                    String::new()
+                } else {
+                    state.config.resolve_image_url(&image)
+                },
+                sort_order,
+                product_count,
+            })
+            .collect(),
+    ))
 }
 
 pub async fn list_products(

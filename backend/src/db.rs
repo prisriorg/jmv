@@ -5,7 +5,8 @@ use crate::seed;
 const SCHEMA_SQL: &str = r#"
 CREATE TABLE IF NOT EXISTS categories (
     name TEXT PRIMARY KEY,
-    sort_order INTEGER NOT NULL
+    sort_order INTEGER NOT NULL,
+    image TEXT NOT NULL DEFAULT ''
 );
 
 CREATE TABLE IF NOT EXISTS products (
@@ -119,6 +120,7 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         "ALTER TABLE products ADD COLUMN sku TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 20",
         "ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5",
+        "ALTER TABLE categories ADD COLUMN image TEXT NOT NULL DEFAULT ''",
     ] {
         let _ = sqlx::query(alter).execute(&pool).await;
     }
@@ -131,6 +133,23 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
     )
     .execute(&pool)
     .await;
+
+    // Backfill default category images for existing categories without an image
+    for (cat_name, img_path) in [
+        ("Sarees", "assets/images/cat_saree.jpg"),
+        ("Kurtis", "assets/images/cat_kurti.jpg"),
+        ("Suits", "assets/images/cat_suit.jpg"),
+        ("Lehengas", "assets/images/cat_lehenga.jpg"),
+        ("Men's Wear", "assets/images/cat_men.jpg"),
+    ] {
+        let _ = sqlx::query(
+            "UPDATE categories SET image = ? WHERE name = ? AND (image IS NULL OR image = '')",
+        )
+        .bind(img_path)
+        .bind(cat_name)
+        .execute(&pool)
+        .await;
+    }
 
     Ok(pool)
 }

@@ -43,10 +43,14 @@ pub fn api_router() -> Router<AppState> {
         .route("/admin/coupons/:code", delete(admin::delete_coupon))
         .route("/admin/notifications", post(admin::create_notification))
         .route("/admin/categories", post(admin::create_category))
-        .route("/admin/categories/:name", delete(admin::delete_category))
+        .route(
+            "/admin/categories/:name",
+            put(admin::update_category).delete(admin::delete_category),
+        )
         .route("/auth/send-otp", post(auth::send_otp))
         .route("/auth/verify-otp", post(auth::verify_otp))
         .route("/categories", get(catalog::list_categories))
+        .route("/categories/details", get(catalog::list_category_details))
         .route("/products", get(catalog::list_products))
         .route("/products/:id", get(catalog::get_product))
         .route(
