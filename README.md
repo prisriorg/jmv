@@ -27,7 +27,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/screenshots/feature_graphic.png" alt="JMV Feature Banner" width="100%" />
+  <img src="docs/screenshots/feature_graphic.webp" alt="JMV Feature Banner" width="100%" />
 </p>
 
 ---
@@ -43,16 +43,16 @@
 ## 📸 App Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/inapp_splash.png" alt="Splash Screen" width="23%" />
-  <img src="docs/screenshots/inapp_onboarding.png" alt="Onboarding Screen" width="23%" />
-  <img src="docs/screenshots/inapp_login.png" alt="Phone OTP Login" width="23%" />
-  <img src="docs/screenshots/inapp_home.png" alt="Home Storefront" width="23%" />
+  <img src="docs/screenshots/inapp_splash.webp" alt="Splash Screen" width="23%" />
+  <img src="docs/screenshots/inapp_onboarding.webp" alt="Onboarding Screen" width="23%" />
+  <img src="docs/screenshots/inapp_login.webp" alt="Phone OTP Login" width="23%" />
+  <img src="docs/screenshots/inapp_home.webp" alt="Home Storefront" width="23%" />
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/inapp_categories.png" alt="Categories" width="23%" />
-  <img src="docs/screenshots/inapp_product.png" alt="Product Details & Variants" width="23%" />
-  <img src="docs/screenshots/inapp_profile.png" alt="Profile & Orders" width="23%" />
+  <img src="docs/screenshots/inapp_categories.webp" alt="Categories" width="23%" />
+  <img src="docs/screenshots/inapp_product.webp" alt="Product Details & Variants" width="23%" />
+  <img src="docs/screenshots/inapp_profile.webp" alt="Profile & Orders" width="23%" />
 </p>
 
 ---
