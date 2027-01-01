@@ -538,20 +538,36 @@
       <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
     </div>
     <div class="field"><label>Product Image</label>
-      <select class="input" id="f-img">
-        <option value="assets/images/cat_saree.jpg">cat_saree.jpg</option>
-        <option value="assets/images/cat_kurti.jpg">cat_kurti.jpg</option>
-        <option value="assets/images/cat_suit.jpg">cat_suit.jpg</option>
-        <option value="assets/images/cat_lehenga.jpg">cat_lehenga.jpg</option>
-        <option value="assets/images/cat_men.jpg">cat_men.jpg</option>
-        <option value="assets/images/p1.png">p1.png</option>
-        <option value="assets/images/p2.png">p2.png</option>
-        <option value="assets/images/p3.png">p3.png</option>
-        <option value="assets/images/p4_teal_kurti.jpg">p4_teal_kurti.jpg</option>
-        <option value="assets/images/p5_organza_suit.jpg">p5_organza_suit.jpg</option>
-        <option value="assets/images/p6_navy_sherwani.jpg">p6_navy_sherwani.jpg</option>
-        <option value="assets/images/p7_emerald_lehenga.jpg">p7_emerald_lehenga.jpg</option>
-      </select>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <img id="f-img-preview" class="thumb" src="" alt="" style="width:52px;height:52px;display:none;" />
+        <select class="input" id="f-img" style="flex:1;" onchange="updateImgPreview()">
+          <option value="assets/images/cat_saree.jpg">Saree (Maroon Silk)</option>
+          <option value="assets/images/cat_kurti.jpg">Kurti (Wine Embroidered)</option>
+          <option value="assets/images/cat_suit.jpg">Suit (Royal Burgundy)</option>
+          <option value="assets/images/cat_lehenga.jpg">Lehenga (Dusty Rose)</option>
+          <option value="assets/images/cat_men.jpg">Men's Kurta (Maroon)</option>
+          <option value="assets/images/p1.png">Saree (Crimson Zari)</option>
+          <option value="assets/images/p2.png">Suit (Royal Purple)</option>
+          <option value="assets/images/p3.png">Saree (Emerald Banarasi)</option>
+          <option value="assets/images/p4_teal_kurti.jpg">Kurti (Teal Anarkali)</option>
+          <option value="assets/images/p5_organza_suit.jpg">Suit (Champagne Organza)</option>
+          <option value="assets/images/p6_navy_sherwani.jpg">Men's Sherwani (Navy)</option>
+          <option value="assets/images/p7_emerald_lehenga.jpg">Lehenga (Emerald Velvet)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <label>Discount Preview</label>
+        <span id="f-discount-pill" class="pill-mint">40% OFF</span>
+      </div>
+    </div>
+    <div class="field">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+        <label>Color Variants</label>
+        <button type="button" class="btn-outline" onclick="addVariantRow()">+ Add Variant</button>
+      </div>
+      <div id="f-variants" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
     <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
       <button class="btn-outline" onclick="closeModal('prod-modal')">Cancel</button>
@@ -777,7 +793,15 @@ function renderProducts() {
   el.innerHTML = `<table>
     <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>MRP</th><th>Discount</th><th>Actions</th></tr></thead>
     <tbody>${list.map(p => `<tr>
-      <td><div style="display:flex;align-items:center;gap:10px;"><img class="thumb" src="${esc(p.image)}" alt="" /><strong>${esc(p.name)}</strong></div></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img class="thumb" src="${esc(p.image)}" alt="" />
+          <div>
+            <strong>${esc(p.name)}</strong>
+            ${(p.variants && p.variants.length) ? `<div style="display:flex;gap:4px;margin-top:4px;align-items:center;">${p.variants.map(v => `<span title="${esc(v.name)}" style="width:12px;height:12px;border-radius:999px;background:${esc(v.color_hex)};border:1px solid rgba(0,0,0,0.18);display:inline-block;"></span>`).join('')}<span style="font-size:11px;color:var(--muted);margin-left:2px;">${p.variants.length} colors</span></div>` : ''}
+          </div>
+        </div>
+      </td>
       <td>${esc(p.category)}</td>
       <td><strong>${fmt(p.price)}</strong></td>
       <td style="color:var(--muted);text-decoration:line-through;">${fmt(p.mrp)}</td>
@@ -805,7 +829,15 @@ function renderInventory() {
   document.getElementById('inventory-wrap').innerHTML = `<table>
     <thead><tr><th>Product</th><th>Category</th><th>Selling Price</th><th>Variants</th><th>Action</th></tr></thead>
     <tbody>${state.products.map(p => `<tr>
-      <td><div style="display:flex;align-items:center;gap:10px;"><img class="thumb" src="${esc(p.image)}" alt="" /><strong>${esc(p.name)}</strong></div></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <img class="thumb" src="${esc(p.image)}" alt="" />
+          <div>
+            <strong>${esc(p.name)}</strong>
+            ${(p.variants && p.variants.length) ? `<div style="display:flex;gap:4px;margin-top:4px;align-items:center;">${p.variants.map(v => `<span title="${esc(v.name)}" style="width:12px;height:12px;border-radius:999px;background:${esc(v.color_hex)};border:1px solid rgba(0,0,0,0.18);display:inline-block;"></span>`).join('')}<span style="font-size:11px;color:var(--muted);margin-left:2px;">${p.variants.length} colors</span></div>` : ''}
+          </div>
+        </div>
+      </td>
       <td>${esc(p.category)}</td>
       <td><strong>${fmt(p.price)}</strong> <span style="color:var(--muted);font-size:11.5px;">(MRP ${fmt(p.mrp)})</span></td>
       <td><span class="pill-rose">${(p.variants || []).length || 1} option(s)</span></td>
@@ -891,6 +923,45 @@ function renderNotifications() {
   </table>`;
 }
 
+function updateDiscountPreview() {
+  const price = Number(document.getElementById('f-price').value || 0);
+  const mrp = Math.max(Number(document.getElementById('f-mrp').value || price), price);
+  const pct = mrp > 0 ? Math.round(((mrp - price) * 100) / mrp) : 0;
+  const el = document.getElementById('f-discount-pill');
+  if (el) el.textContent = `${pct}% OFF`;
+}
+
+function updateImgPreview() {
+  const sel = document.getElementById('f-img');
+  const prev = document.getElementById('f-img-preview');
+  const opt = sel?.value || '';
+  const match = state.products.find(p => p.image.endsWith(opt.split('/').pop().replace(/\.[^.]+$/, '.webp')) || p.image.endsWith(opt.split('/').pop()));
+  if (match && prev) {
+    prev.src = match.image;
+    prev.style.display = 'block';
+  } else if (prev) {
+    prev.style.display = 'none';
+  }
+}
+
+function addVariantRow(v = { name: '', color_hex: '#6B0A1E', image: '' }) {
+  const wrap = document.getElementById('f-variants');
+  const row = document.createElement('div');
+  row.className = 'variant-row';
+  row.style.cssText = 'display:grid;grid-template-columns:1fr 44px 1fr auto;gap:6px;align-items:center;';
+  const imgOpts = [...document.getElementById('f-img').options].map(o => `<option value="${esc(o.value)}" ${v.image && v.image.includes(o.value.split('/').pop().replace(/\.[^.]+$/, '')) ? 'selected' : ''}>${esc(o.text)}</option>`).join('');
+  row.innerHTML = `
+    <input class="input v-name" placeholder="Color name" value="${esc(v.name)}" />
+    <input type="color" class="v-hex" value="${esc(v.color_hex || '#6B0A1E')}" style="width:42px;height:36px;border:1px solid var(--border);border-radius:8px;padding:2px;background:#fff;cursor:pointer;" />
+    <select class="input v-img">${imgOpts}</select>
+    <button type="button" class="btn-outline btn-danger" onclick="this.parentElement.remove()">×</button>
+  `;
+  wrap.appendChild(row);
+}
+
+document.getElementById('f-price')?.addEventListener('input', updateDiscountPreview);
+document.getElementById('f-mrp')?.addEventListener('input', updateDiscountPreview);
+
 function openProductModal(id = '') {
   const p = state.products.find(x => x.id === id);
   document.getElementById('prod-modal-title').textContent = p ? 'Edit Product' : 'Add New Product';
@@ -900,10 +971,17 @@ function openProductModal(id = '') {
   document.getElementById('f-price').value = p ? p.price : 1499;
   document.getElementById('f-mrp').value = p ? p.mrp : 2499;
   if (p) {
-    const baseName = p.image.split('/').pop();
-    const opt = [...document.getElementById('f-img').options].find(o => o.value.endsWith(baseName));
+    const stem = p.image.split('/').pop().replace(/\.[^.]+$/, '');
+    const opt = [...document.getElementById('f-img').options].find(o => o.value.includes(stem));
     if (opt) document.getElementById('f-img').value = opt.value;
   }
+  const vWrap = document.getElementById('f-variants');
+  vWrap.innerHTML = '';
+  if (p && p.variants && p.variants.length) {
+    p.variants.forEach(v => addVariantRow(v));
+  }
+  updateDiscountPreview();
+  updateImgPreview();
   document.getElementById('prod-modal').classList.add('open');
 }
 
@@ -927,12 +1005,20 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 
 async function submitProduct() {
   const id = document.getElementById('f-id').value;
+  const variants = [...document.querySelectorAll('#f-variants .variant-row')]
+    .map(row => ({
+      name: row.querySelector('.v-name').value.trim(),
+      color_hex: row.querySelector('.v-hex').value,
+      image: row.querySelector('.v-img').value,
+    }))
+    .filter(v => v.name);
   const payload = {
     name: document.getElementById('f-name').value.trim(),
     category: document.getElementById('f-cat').value,
     price: Number(document.getElementById('f-price').value),
     mrp: Number(document.getElementById('f-mrp').value),
     image: document.getElementById('f-img').value,
+    variants,
   };
   if (!payload.name || !payload.price) return toast('Enter product name and price');
   await authFetch(id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products', {

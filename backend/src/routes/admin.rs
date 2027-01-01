@@ -92,12 +92,21 @@ pub async fn logout(State(state): State<AppState>, headers: HeaderMap) -> Status
 }
 
 #[derive(Debug, Deserialize)]
+pub struct VariantInput {
+    pub name: String,
+    pub color_hex: String,
+    pub image: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct CreateProductRequest {
     pub name: String,
     pub category: String,
     pub image: String,
     pub price: u32,
     pub mrp: u32,
+    #[serde(default)]
+    pub variants: Vec<VariantInput>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -250,6 +259,38 @@ pub async fn create_product(
         )
     })?;
 
+    let mut saved_variants = Vec::new();
+    for v in &payload.variants {
+        if v.name.trim().is_empty() {
+            continue;
+        }
+        let v_img = if v.image.trim().is_empty() {
+            image.clone()
+        } else {
+            v.image.trim().to_string()
+        };
+        let v_hex = if v.color_hex.trim().is_empty() {
+            "#6B0A1E".to_string()
+        } else {
+            v.color_hex.trim().to_string()
+        };
+        let _ = sqlx::query(
+            "INSERT INTO product_variants (product_id, name, color_hex, image)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(v.name.trim())
+        .bind(&v_hex)
+        .bind(&v_img)
+        .execute(&state.pool)
+        .await;
+        saved_variants.push(crate::models::ProductVariant {
+            name: v.name.trim().to_string(),
+            color_hex: v_hex,
+            image: state.config.resolve_image_url(&v_img),
+        });
+    }
+
     Ok((
         StatusCode::CREATED,
         Json(Product {
@@ -260,7 +301,7 @@ pub async fn create_product(
             price: payload.price,
             mrp,
             discount_pct,
-            variants: Vec::new(),
+            variants: saved_variants,
         }),
     ))
 }
@@ -310,6 +351,43 @@ pub async fn update_product(
         ));
     }
 
+    let _ = sqlx::query("DELETE FROM product_variants WHERE product_id = ?")
+        .bind(&id)
+        .execute(&state.pool)
+        .await;
+
+    let mut saved_variants = Vec::new();
+    for v in &payload.variants {
+        if v.name.trim().is_empty() {
+            continue;
+        }
+        let v_img = if v.image.trim().is_empty() {
+            image.clone()
+        } else {
+            v.image.trim().to_string()
+        };
+        let v_hex = if v.color_hex.trim().is_empty() {
+            "#6B0A1E".to_string()
+        } else {
+            v.color_hex.trim().to_string()
+        };
+        let _ = sqlx::query(
+            "INSERT INTO product_variants (product_id, name, color_hex, image)
+             VALUES (?, ?, ?, ?)",
+        )
+        .bind(&id)
+        .bind(v.name.trim())
+        .bind(&v_hex)
+        .bind(&v_img)
+        .execute(&state.pool)
+        .await;
+        saved_variants.push(crate::models::ProductVariant {
+            name: v.name.trim().to_string(),
+            color_hex: v_hex,
+            image: state.config.resolve_image_url(&v_img),
+        });
+    }
+
     Ok(Json(Product {
         id,
         name: payload.name.trim().to_string(),
@@ -318,7 +396,7 @@ pub async fn update_product(
         price: payload.price,
         mrp,
         discount_pct,
-        variants: Vec::new(),
+        variants: saved_variants,
     }))
 }
 
