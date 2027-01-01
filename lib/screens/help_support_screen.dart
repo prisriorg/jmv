@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../core/theme.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
+
+  Future<void> _openSupport(BuildContext context, Uri uri, String label) async {
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not open $label app on this device')),
+        );
+      }
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open $label app on this device')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +42,23 @@ class HelpSupportScreen extends StatelessWidget {
       ),
       (
         'How do I apply a coupon?',
-        'Enter your coupon code (e.g. JMV10) on the Cart screen before checkout.',
+        'Enter your active coupon code on the Cart screen before checkout.',
+      ),
+    ];
+
+    final actions = [
+      (Icons.call_outlined, 'Call', Uri.parse('tel:+919876543210')),
+      (
+        Icons.chat_outlined,
+        'WhatsApp',
+        Uri.parse(
+          'https://wa.me/919876543210?text=Hello%20JMV%20Store%2C%20I%20need%20help',
+        ),
+      ),
+      (
+        Icons.email_outlined,
+        'Email',
+        Uri.parse('mailto:support@jmv.devsri.com?subject=JMV%20Support'),
       ),
     ];
 
@@ -39,11 +75,7 @@ class HelpSupportScreen extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              for (final (icon, label) in const [
-                (Icons.call_outlined, 'Call'),
-                (Icons.chat_outlined, 'WhatsApp'),
-                (Icons.email_outlined, 'Email'),
-              ])
+              for (final (icon, label, uri) in actions)
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -54,8 +86,7 @@ class HelpSupportScreen extends StatelessWidget {
                         backgroundColor: const Color(0xFFFFF8F0),
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
-                      onPressed: () => ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text('$label support'))),
+                      onPressed: () => _openSupport(context, uri, label),
                       icon: Icon(icon, size: 18),
                       label: Text(label, style: const TextStyle(fontSize: 12)),
                     ),

@@ -12,10 +12,16 @@ import '../widgets/skeleton.dart';
 import 'notifications_screen.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.onCategory, required this.onCart});
+  const HomePage({
+    super.key,
+    required this.onCategory,
+    required this.onCart,
+    this.onPricePick,
+  });
 
   final ValueChanged<String?> onCategory;
   final VoidCallback onCart;
+  final void Function(int? minPrice, int? maxPrice)? onPricePick;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -449,11 +455,11 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _pricePicksRow() {
-    const picks = [
-      'Under ₹999',
-      'Under ₹1,499',
-      'Under ₹1,999',
-      'Premium Edit',
+    const picks = <(String, int?, int?)>[
+      ('Under ₹999', null, 999),
+      ('Under ₹1,499', null, 1499),
+      ('Under ₹1,999', null, 1999),
+      ('Premium Edit', 2000, null),
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -466,26 +472,35 @@ class _HomePageState extends State<HomePage> {
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
             itemCount: picks.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => Bouncy(
-              onTap: () => widget.onCategory(null),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFFF8F0),
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: gold, width: 1.2),
-                ),
-                child: Text(
-                  picks[i],
-                  style: const TextStyle(
-                    color: wine,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
+            itemBuilder: (_, i) {
+              final (label, minP, maxP) = picks[i];
+              return Bouncy(
+                onTap: () {
+                  if (widget.onPricePick != null) {
+                    widget.onPricePick!(minP, maxP);
+                  } else {
+                    widget.onCategory(null);
+                  }
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF8F0),
+                    borderRadius: BorderRadius.circular(24),
+                    border: Border.all(color: gold, width: 1.2),
+                  ),
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      color: wine,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ],

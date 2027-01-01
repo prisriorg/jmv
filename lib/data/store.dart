@@ -330,6 +330,13 @@ class Store extends ChangeNotifier {
     await Future.wait([
       ApiService.getList('/products').then((rows) {
         products = rows.map(Product.fromJson).toList();
+        final validIds = products.map((p) => p.id).toSet();
+        final beforeLen = cartLines.length;
+        cartLines.removeWhere((_, line) => !validIds.contains(line.productId));
+        if (cartLines.length != beforeLen) {
+          if (cartLines.isEmpty) appliedCoupon = null;
+          _persistState();
+        }
       }).catchError((_) {
         productsErr = 'Unable to load products. Please check your connection.';
       }),
@@ -478,7 +485,13 @@ class Store extends ChangeNotifier {
     await _persistState();
   }
 
-  int get cartCount => cartLines.values.fold(0, (a, line) => a + line.qty);
+  int get cartCount => cartLines.values.fold(
+    0,
+    (a, line) => a + (findProduct(line.productId) != null ? line.qty : 0),
+  );
+
+  int? get appliedCouponPct =>
+      appliedCoupon != null ? _coupons[appliedCoupon] : null;
 
   int get subtotal => cartLines.values.fold(0, (sum, line) {
     final p = findProduct(line.productId);

@@ -24,7 +24,9 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   void _applyCoupon() {
-    final ok = store.applyCoupon(_couponController.text);
+    final code = _couponController.text.trim().toUpperCase();
+    final ok = store.applyCoupon(code);
+    final pct = store.appliedCouponPct;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -32,7 +34,9 @@ class _CartScreenState extends State<CartScreen> {
           behavior: SnackBarBehavior.floating,
           backgroundColor: ok ? wine : Colors.red.shade700,
           content: Text(
-            ok ? 'Coupon JMV10 applied (10% off)' : 'Try code JMV10 for 10% off',
+            ok && pct != null
+                ? 'Coupon ${store.appliedCoupon} applied ($pct% off)'
+                : 'Invalid or inactive coupon code',
           ),
         ),
       );

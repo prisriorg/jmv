@@ -58,21 +58,23 @@ class AddressesScreen extends StatelessWidget {
                 ),
                 onPressed: () async {
                   final n = name.text.trim();
-                  final ph = phone.text.trim();
+                  final ph = phone.text.replaceAll(RegExp(r'\D'), '');
                   final ln = line.text.trim();
                   final ct = city.text.trim();
-                  final pin = pincode.text.trim();
+                  final pin = pincode.text.replaceAll(RegExp(r'\D'), '');
+                  final validPhone = RegExp(r'^[6-9]\d{9}$').hasMatch(ph);
+                  final validPin = RegExp(r'^\d{6}$').hasMatch(pin);
                   if (n.isEmpty ||
-                      ph.length < 10 ||
+                      !validPhone ||
                       ln.isEmpty ||
                       ct.isEmpty ||
-                      pin.length < 6) {
+                      !validPin) {
                     ScaffoldMessenger.of(ctx).showSnackBar(
                       const SnackBar(
                         behavior: SnackBarBehavior.floating,
                         backgroundColor: crimson,
                         content: Text(
-                          'Please fill name, 10-digit phone, address, city & pincode',
+                          'Enter name, valid 10-digit mobile, address, city & 6-digit pincode',
                         ),
                       ),
                     );

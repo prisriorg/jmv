@@ -13,10 +13,16 @@ class CategoriesScreen extends StatefulWidget {
     super.key,
     required this.selected,
     required this.onSelect,
+    this.minPrice,
+    this.maxPrice,
+    this.onClearPrice,
   });
 
   final String? selected;
   final ValueChanged<String?> onSelect;
+  final int? minPrice;
+  final int? maxPrice;
+  final VoidCallback? onClearPrice;
 
   @override
   State<CategoriesScreen> createState() => _CategoriesScreenState();
@@ -27,7 +33,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   List<Product> _filtered() {
     final items = products
-        .where((p) => widget.selected == null || p.category == widget.selected)
+        .where(
+          (p) =>
+              (widget.selected == null || p.category == widget.selected) &&
+              (widget.minPrice == null || p.price >= widget.minPrice!) &&
+              (widget.maxPrice == null || p.price <= widget.maxPrice!),
+        )
         .toList();
     switch (_sort) {
       case _SortOption.priceLow:
@@ -104,6 +115,20 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.all(10),
                   children: [
+                    if (widget.minPrice != null || widget.maxPrice != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: InputChip(
+                          label: Text(
+                            widget.maxPrice != null
+                                ? 'Under ₹${widget.maxPrice}'
+                                : '₹${widget.minPrice}+',
+                          ),
+                          selected: true,
+                          selectedColor: wine.withValues(alpha: 0.16),
+                          onDeleted: widget.onClearPrice,
+                        ),
+                      ),
                     for (final c in <String?>[null, ...categories])
                       Padding(
                         padding: const EdgeInsets.only(right: 8),

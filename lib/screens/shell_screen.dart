@@ -21,6 +21,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   int _tab = 0;
   String? _category;
+  int? _minPrice;
+  int? _maxPrice;
   DateTime? _lastBackPress;
 
   @override
@@ -149,7 +151,13 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   Widget _page() => switch (_tab) {
     1 => CategoriesScreen(
       selected: _category,
+      minPrice: _minPrice,
+      maxPrice: _maxPrice,
       onSelect: (c) => setState(() => _category = c),
+      onClearPrice: () => setState(() {
+        _minPrice = null;
+        _maxPrice = null;
+      }),
     ),
     2 => WishlistScreen(onBrowse: () => _go(1)),
     3 => CartScreen(onBrowse: () => _go(1)),
@@ -157,6 +165,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     _ => HomePage(
       onCategory: (c) => setState(() {
         _category = c;
+        _minPrice = null;
+        _maxPrice = null;
+        _tab = 1;
+      }),
+      onPricePick: (minP, maxP) => setState(() {
+        _category = null;
+        _minPrice = minP;
+        _maxPrice = maxP;
         _tab = 1;
       }),
       onCart: () => _go(3),
