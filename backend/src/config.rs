@@ -8,6 +8,7 @@ pub struct Config {
     pub r2_access_key_id: Option<String>,
     pub r2_secret_access_key: Option<String>,
     pub admin_password: String,
+    pub allow_demo_otp: bool,
 }
 
 impl Config {
@@ -35,8 +36,13 @@ impl Config {
         let r2_access_key_id = opt_env("R2_ACCESS_KEY_ID");
         let r2_secret_access_key = opt_env("R2_SECRET_ACCESS_KEY");
 
-        let admin_password =
-            std::env::var("ADMIN_PASSWORD").unwrap_or_else(|_| "jmv-admin-2027".to_string());
+        let admin_password = opt_env("ADMIN_PASSWORD")
+            .expect("ADMIN_PASSWORD environment variable must be set");
+
+        let allow_demo_otp = std::env::var("ALLOW_DEMO_OTP")
+            .ok()
+            .map(|v| matches!(v.trim().to_ascii_lowercase().as_str(), "true" | "1" | "yes"))
+            .unwrap_or(false);
 
         Self {
             port,
@@ -47,6 +53,7 @@ impl Config {
             r2_access_key_id,
             r2_secret_access_key,
             admin_password,
+            allow_demo_otp,
         }
     }
 

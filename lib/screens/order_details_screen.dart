@@ -32,9 +32,20 @@ class OrderDetailsScreen extends StatelessWidget {
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: crimson),
-            onPressed: () {
-              store.cancelOrder(orderId);
+            onPressed: () async {
               Navigator.pop(ctx);
+              try {
+                await store.cancelOrder(orderId);
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: crimson,
+                    content: Text('Could not cancel order. Please try again.'),
+                  ),
+                );
+              }
             },
             child: const Text('Cancel Order'),
           ),

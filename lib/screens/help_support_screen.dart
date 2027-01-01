@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../core/support_config.dart';
 import '../core/theme.dart';
 
 class HelpSupportScreen extends StatelessWidget {
   const HelpSupportScreen({super.key});
 
-  Future<void> _openSupport(BuildContext context, Uri uri, String label) async {
+  Future<void> _openSupport(BuildContext context, Uri? uri, String label) async {
+    if (uri == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$label contact is not configured yet')),
+      );
+      return;
+    }
     try {
       final launched = await launchUrl(
         uri,
@@ -37,8 +44,8 @@ class HelpSupportScreen extends StatelessWidget {
         'Easy 7-day return and exchange is available on unworn items with tags.',
       ),
       (
-        'Is Cash on Delivery available?',
-        'Yes, Cash on Delivery, UPI, and card payments are supported.',
+        'What payment methods are available?',
+        'Currently, Cash on Delivery (COD) is supported on all orders.',
       ),
       (
         'How do I apply a coupon?',
@@ -46,19 +53,29 @@ class HelpSupportScreen extends StatelessWidget {
       ),
     ];
 
-    final actions = [
-      (Icons.call_outlined, 'Call', Uri.parse('tel:+919876543210')),
+    final actions = <(IconData, String, Uri?)>[
+      (
+        Icons.call_outlined,
+        'Call',
+        SupportConfig.phoneNumber.isNotEmpty
+            ? Uri.parse('tel:${SupportConfig.phoneNumber}')
+            : null,
+      ),
       (
         Icons.chat_outlined,
         'WhatsApp',
-        Uri.parse(
-          'https://wa.me/919876543210?text=Hello%20JMV%20Store%2C%20I%20need%20help',
-        ),
+        SupportConfig.whatsappNumber.isNotEmpty
+            ? Uri.parse(
+                'https://wa.me/${SupportConfig.whatsappNumber}?text=Hello%20JMV%20Store%2C%20I%20need%20help',
+              )
+            : null,
       ),
       (
         Icons.email_outlined,
         'Email',
-        Uri.parse('mailto:support@jmv.devsri.com?subject=JMV%20Support'),
+        SupportConfig.email.isNotEmpty
+            ? Uri.parse('mailto:${SupportConfig.email}?subject=JMV%20Support')
+            : null,
       ),
     ];
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../data/store.dart';
 import 'addresses_screen.dart';
+import 'login_screen.dart';
 import 'order_success_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -13,11 +14,19 @@ class CheckoutScreen extends StatefulWidget {
 }
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
-  String _payment = 'Cash on Delivery';
+  static const String _payment = 'Cash on Delivery';
   bool _placing = false;
 
   Future<void> _placeOrder() async {
     if (_placing) return;
+    if (!store.isLoggedIn) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const LoginScreen(popOnSuccess: true),
+        ),
+      );
+      if (!store.isLoggedIn || !mounted) return;
+    }
     final addr = store.defaultAddress;
     if (addr == null) {
       ScaffoldMessenger.of(context)
@@ -154,38 +163,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     const SizedBox(height: 20),
                     Text('Payment Method', style: serif(19)),
                     const SizedBox(height: 8),
-                    for (final (label, icon) in const [
-                      ('Cash on Delivery', Icons.payments_outlined),
-                      ('UPI (GPay / PhonePe)', Icons.account_balance_wallet_outlined),
-                      ('Credit / Debit Card', Icons.credit_card_outlined),
-                    ])
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Material(
-                          color: const Color(0xFFFFF8F0),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: BorderSide(
-                              color: _payment == label
-                                  ? wine
-                                  : gold.withValues(alpha: 0.5),
-                              width: _payment == label ? 1.5 : 1,
-                            ),
-                          ),
-                          clipBehavior: Clip.antiAlias,
-                          child: ListTile(
-                            leading: Icon(icon, color: wine),
-                            title: Text(label),
-                            trailing: Icon(
-                              _payment == label
-                                  ? Icons.radio_button_checked
-                                  : Icons.radio_button_off,
-                              color: wine,
-                            ),
-                            onTap: () => setState(() => _payment = label),
-                          ),
+                    Material(
+                      color: const Color(0xFFFFF8F0),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                        side: const BorderSide(color: wine, width: 1.5),
+                      ),
+                      child: const ListTile(
+                        leading: Icon(Icons.payments_outlined, color: wine),
+                        title: Text('Cash on Delivery'),
+                        subtitle: Text('Pay when your order arrives'),
+                        trailing: Icon(
+                          Icons.radio_button_checked,
+                          color: wine,
                         ),
                       ),
+                    ),
                     const SizedBox(height: 16),
                     Text('Order Summary', style: serif(19)),
                     const SizedBox(height: 8),
@@ -252,7 +245,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       backgroundColor: wine,
                       minimumSize: const Size.fromHeight(52),
                     ),
-                    onPressed: _placeOrder,
+                    onPressed: _placing ? null : _placeOrder,
                     child: const Text(
                       'Place Order',
                       style: TextStyle(

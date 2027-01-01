@@ -85,7 +85,26 @@ CREATE TABLE IF NOT EXISTS coupons (
 
 CREATE TABLE IF NOT EXISTS admin_sessions (
     token TEXT PRIMARY KEY,
-    created_at INTEGER NOT NULL
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS user_sessions (
+    token TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notification_reads (
+    user_id TEXT NOT NULL,
+    notification_id TEXT NOT NULL,
+    PRIMARY KEY (user_id, notification_id)
+);
+
+CREATE TABLE IF NOT EXISTS order_seq (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    next_val INTEGER NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS inventory_logs (
@@ -121,8 +140,32 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         "ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 20",
         "ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5",
         "ALTER TABLE categories ADD COLUMN image TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE admin_sessions ADD COLUMN expires_at INTEGER NOT NULL DEFAULT 0",
+        "ALTER TABLE orders ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE addresses ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE notifications ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
     ] {
         let _ = sqlx::query(alter).execute(&pool).await;
+    }
+
+    // Initialize monotonic order sequence safely without resetting existing data
+    let existing_seq: Option<(i64,)> =
+        sqlx::query_as("SELECT next_val FROM order_seq WHERE id = 1")
+            .fetch_optional(&pool)
+            .await?;
+    if existing_seq.is_none() {
+        let max_num: Option<(i64,)> = sqlx::query_as(
+            "SELECT MAX(CAST(SUBSTR(id, 4) AS INTEGER)) FROM orders WHERE id GLOB 'JMV[0-9]*'",
+        )
+        .fetch_optional(&pool)
+        .await
+        .ok()
+        .flatten();
+        let start = max_num.map(|(n,)| n + 1).unwrap_or(1001).max(1001);
+        sqlx::query("INSERT OR IGNORE INTO order_seq (id, next_val) VALUES (1, ?)")
+            .bind(start)
+            .execute(&pool)
+            .await?;
     }
 
     seed_if_empty(&pool).await?;

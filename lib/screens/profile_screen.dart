@@ -195,15 +195,28 @@ class ProfileScreen extends StatelessWidget {
             style: FilledButton.styleFrom(backgroundColor: crimson),
             onPressed: () async {
               Navigator.pop(ctx);
-              await store.deleteAccount();
-              if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  behavior: SnackBarBehavior.floating,
-                  backgroundColor: wine,
-                  content: Text('Account and associated data deleted'),
-                ),
-              );
+              try {
+                await store.deleteAccount();
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: wine,
+                    content: Text('Account and associated data deleted'),
+                  ),
+                );
+              } catch (_) {
+                if (!context.mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    behavior: SnackBarBehavior.floating,
+                    backgroundColor: crimson,
+                    content: Text(
+                      'Could not delete account. Please try again.',
+                    ),
+                  ),
+                );
+              }
             },
             child: const Text('Delete'),
           ),

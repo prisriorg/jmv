@@ -34,14 +34,19 @@ pub fn api_router() -> Router<AppState> {
             "/admin/products/:id",
             put(admin::update_product).delete(admin::delete_product),
         )
+        .route("/admin/orders", get(admin::admin_list_orders))
         .route("/admin/orders/:id/status", patch(admin::update_order_status))
+        .route("/admin/addresses", get(admin::admin_list_addresses))
+        .route(
+            "/admin/notifications",
+            get(admin::admin_list_notifications).post(admin::create_notification),
+        )
         .route(
             "/admin/coupons",
             get(admin::list_coupons).post(admin::create_coupon),
         )
         .route("/admin/coupons/:code/toggle", patch(admin::toggle_coupon))
         .route("/admin/coupons/:code", delete(admin::delete_coupon))
-        .route("/admin/notifications", post(admin::create_notification))
         .route("/admin/categories", post(admin::create_category))
         .route(
             "/admin/categories/:name",
@@ -49,6 +54,7 @@ pub fn api_router() -> Router<AppState> {
         )
         .route("/auth/send-otp", post(auth::send_otp))
         .route("/auth/verify-otp", post(auth::verify_otp))
+        .route("/auth/logout", post(auth::logout))
         .route("/account/delete", post(auth::delete_account))
         .route("/categories", get(catalog::list_categories))
         .route("/categories/details", get(catalog::list_category_details))

@@ -8,6 +8,7 @@ class ApiService {
   const ApiService._();
 
   static String? authToken;
+  static void Function()? onUnauthorized;
 
   static Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$apiBaseUrl$path').replace(queryParameters: query);
@@ -18,6 +19,12 @@ class ApiService {
       'Authorization': 'Bearer $authToken',
   };
 
+  static void _checkUnauthorized(String path, int statusCode) {
+    if (statusCode == 401 && !path.startsWith('/auth/')) {
+      onUnauthorized?.call();
+    }
+  }
+
   static Future<List<Map<String, dynamic>>> getList(
     String path, {
     Map<String, String>? query,
@@ -25,6 +32,7 @@ class ApiService {
     final res = await http
         .get(_uri(path, query), headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(path, res.statusCode);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('GET $path failed (${res.statusCode})');
     }
@@ -39,6 +47,7 @@ class ApiService {
     final res = await http
         .post(_uri(path), headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(path, res.statusCode);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('POST $path failed (${res.statusCode})');
     }
@@ -50,6 +59,7 @@ class ApiService {
     final res = await http
         .put(_uri(path), headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(path, res.statusCode);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('PUT $path failed (${res.statusCode})');
     }
@@ -59,6 +69,7 @@ class ApiService {
     final res = await http
         .delete(_uri(path), headers: _headers)
         .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(path, res.statusCode);
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('DELETE $path failed (${res.statusCode})');
     }

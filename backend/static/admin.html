@@ -920,9 +920,9 @@ async function loadAll() {
       fetch('/api/categories').then(r => r.json()),
       fetch('/api/categories/details').then(r => r.json()).catch(() => []),
       fetch('/api/products').then(r => r.json()),
-      fetch('/api/orders').then(r => r.json()),
-      fetch('/api/addresses').then(r => r.json()),
-      fetch('/api/notifications').then(r => r.json()),
+      authFetch('/api/admin/orders').then(r => r.json()),
+      authFetch('/api/admin/addresses').then(r => r.json()),
+      authFetch('/api/admin/notifications').then(r => r.json()),
       fetch('/api/coupons').then(r => r.json()),
     ]);
     hideLogin();

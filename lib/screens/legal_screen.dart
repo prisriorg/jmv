@@ -49,7 +49,7 @@ class LegalScreen extends StatelessWidget {
       ),
       (
         'Orders & Payments',
-        'Orders are confirmed upon successful submission via Cash on Delivery, UPI, or Card. JMV reserves the right to cancel orders in case of stock unavailability.',
+        'Orders are confirmed upon successful submission via Cash on Delivery. JMV reserves the right to cancel orders in case of stock unavailability.',
       ),
       (
         'Shipping & Delivery',

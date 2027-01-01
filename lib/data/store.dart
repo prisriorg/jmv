@@ -227,7 +227,7 @@ class Store extends ChangeNotifier {
   final List<Address> addresses = [];
   final List<OrderRecord> orders = [];
   final List<AppNotification> notifications = [];
-  Map<String, int> _coupons = {};
+  Map<String, ({int pct, int minOrder})> _coupons = {};
 
   String? appliedCoupon;
   String? loggedInPhone;
@@ -351,30 +351,33 @@ class Store extends ChangeNotifier {
         }
       }).catchError((_) {}),
       ApiService.getList('/coupons').then((rows) {
-        final liveCoupons = <String, int>{};
+        final liveCoupons = <String, ({int pct, int minOrder})>{};
         for (final c in rows) {
           if (c['is_active'] == true) {
-            liveCoupons[(c['code'] as String).toUpperCase()] =
-                (c['discount_pct'] as num).toInt();
+            liveCoupons[(c['code'] as String).toUpperCase()] = (
+              pct: (c['discount_pct'] as num).toInt(),
+              minOrder: (c['min_order'] as num?)?.toInt() ?? 0,
+            );
           }
         }
         _coupons = liveCoupons;
       }).catchError((_) {}),
-      ApiService.getList('/notifications').then((rows) {
-        notifications
-          ..clear()
-          ..addAll(
-            rows.map(
-              (j) => AppNotification(
-                id: j['id'] as String,
-                title: j['title'] as String,
-                body: j['body'] as String,
-                time: j['time'] as String,
-                isRead: j['is_read'] as bool? ?? false,
+      if (isLoggedIn)
+        ApiService.getList('/notifications').then((rows) {
+          notifications
+            ..clear()
+            ..addAll(
+              rows.map(
+                (j) => AppNotification(
+                  id: j['id'] as String,
+                  title: j['title'] as String,
+                  body: j['body'] as String,
+                  time: j['time'] as String,
+                  isRead: j['is_read'] as bool? ?? false,
+                ),
               ),
-            ),
-          );
-      }).catchError((_) {}),
+            );
+        }).catchError((_) {}),
       if (isLoggedIn)
         ApiService.getList('/addresses').then((rows) {
           addresses
@@ -453,11 +456,18 @@ class Store extends ChangeNotifier {
   }
 
   void logout() {
+    final token = authToken;
+    if (token != null && token.isNotEmpty) {
+      ApiService.post('/auth/logout', const {}).catchError(
+        (_) => const <String, dynamic>{},
+      );
+    }
     loggedInPhone = null;
     authToken = null;
     ApiService.authToken = null;
     orders.clear();
     addresses.clear();
+    notifications.clear();
     cartLines.clear();
     wishlist.clear();
     appliedCoupon = null;
@@ -465,19 +475,16 @@ class Store extends ChangeNotifier {
     _persistState();
   }
 
-  /// Play Store compliance: deletes user account data on server AND clears local state.
+  /// Play Store compliance: deletes user account data on server first, then clears local state.
+  /// Throws if the server deletion request fails so the UI never fakes success.
   Future<void> deleteAccount() async {
-    final phone = loggedInPhone;
-    if (phone != null && phone.isNotEmpty) {
-      try {
-        await ApiService.post('/account/delete', {'phone': phone});
-      } catch (_) {}
-    }
+    await ApiService.post('/account/delete', const {});
     loggedInPhone = null;
     authToken = null;
     ApiService.authToken = null;
     orders.clear();
     addresses.clear();
+    notifications.clear();
     wishlist.clear();
     cartLines.clear();
     appliedCoupon = null;
@@ -490,8 +497,11 @@ class Store extends ChangeNotifier {
     (a, line) => a + (findProduct(line.productId) != null ? line.qty : 0),
   );
 
-  int? get appliedCouponPct =>
-      appliedCoupon != null ? _coupons[appliedCoupon] : null;
+  int? get appliedCouponPct {
+    final c = appliedCoupon != null ? _coupons[appliedCoupon] : null;
+    if (c == null || subtotal < c.minOrder) return null;
+    return c.pct;
+  }
 
   int get subtotal => cartLines.values.fold(0, (sum, line) {
     final p = findProduct(line.productId);
@@ -499,8 +509,9 @@ class Store extends ChangeNotifier {
   });
 
   int get discountAmount {
-    final pct = appliedCoupon != null ? (_coupons[appliedCoupon] ?? 0) : 0;
-    return pct > 0 ? (subtotal * pct / 100).round() : 0;
+    final c = appliedCoupon != null ? _coupons[appliedCoupon] : null;
+    if (c == null || subtotal < c.minOrder) return 0;
+    return (subtotal * c.pct / 100).round();
   }
 
   int get deliveryFee => subtotal == 0 || subtotal >= 999 ? 0 : 79;
@@ -572,14 +583,16 @@ class Store extends ChangeNotifier {
     _persistState();
   }
 
-  bool applyCoupon(String code) {
+  String? applyCoupon(String code) {
     final normalized = code.trim().toUpperCase();
-    if (_coupons.containsKey(normalized)) {
-      appliedCoupon = normalized;
-      notifyListeners();
-      return true;
+    final c = _coupons[normalized];
+    if (c == null) return 'Invalid or inactive coupon code';
+    if (subtotal < c.minOrder) {
+      return 'Minimum order of ₹${c.minOrder} required for $normalized';
     }
-    return false;
+    appliedCoupon = normalized;
+    notifyListeners();
+    return null;
   }
 
   void clearCoupon() {
@@ -622,21 +635,21 @@ class Store extends ChangeNotifier {
     return saved;
   }
 
-  void setDefaultAddress(String id) {
+  Future<void> setDefaultAddress(String id) async {
+    await ApiService.put('/addresses/$id/default');
     for (var i = 0; i < addresses.length; i++) {
       addresses[i] = addresses[i].copyWith(isDefault: addresses[i].id == id);
     }
     notifyListeners();
-    ApiService.put('/addresses/$id/default').catchError((_) {});
   }
 
-  void removeAddress(String id) {
+  Future<void> removeAddress(String id) async {
+    await ApiService.delete('/addresses/$id');
     addresses.removeWhere((a) => a.id == id);
     if (addresses.isNotEmpty && !addresses.any((a) => a.isDefault)) {
       addresses[0] = addresses[0].copyWith(isDefault: true);
     }
     notifyListeners();
-    ApiService.delete('/addresses/$id').catchError((_) {});
   }
 
   Future<OrderRecord> placeOrder({
@@ -717,10 +730,15 @@ class Store extends ChangeNotifier {
     return order;
   }
 
-  void cancelOrder(String id) {
+  Future<void> cancelOrder(String id) async {
+    final res = await ApiService.post('/orders/$id/cancel', const {});
     final idx = orders.indexWhere((o) => o.id == id);
-    if (idx == -1) return;
-    orders[idx] = orders[idx].copyWith(status: 'Cancelled', stepIndex: -1);
+    if (idx != -1) {
+      orders[idx] = orders[idx].copyWith(
+        status: res['status'] as String? ?? 'Cancelled',
+        stepIndex: (res['step_index'] as num?)?.toInt() ?? -1,
+      );
+    }
     notifications.insert(
       0,
       AppNotification(
@@ -731,8 +749,6 @@ class Store extends ChangeNotifier {
       ),
     );
     notifyListeners();
-    ApiService.post('/orders/$id/cancel', const {})
-        .catchError((_) => const <String, dynamic>{});
   }
 
   void reorder(OrderRecord order) {

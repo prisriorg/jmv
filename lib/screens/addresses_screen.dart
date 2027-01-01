@@ -2,11 +2,20 @@ import 'package:flutter/material.dart';
 
 import '../core/theme.dart';
 import '../data/store.dart';
+import 'login_screen.dart';
 
 class AddressesScreen extends StatelessWidget {
   const AddressesScreen({super.key});
 
-  void _openAddSheet(BuildContext context) {
+  Future<void> _openAddSheet(BuildContext context) async {
+    if (!store.isLoggedIn) {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const LoginScreen(popOnSuccess: true),
+        ),
+      );
+      if (!store.isLoggedIn || !context.mounted) return;
+    }
     final name = TextEditingController();
     final phone = TextEditingController();
     final line = TextEditingController();
@@ -211,12 +220,40 @@ class AddressesScreen extends StatelessWidget {
                       children: [
                         if (!a.isDefault)
                           TextButton(
-                            onPressed: () => store.setDefaultAddress(a.id),
+                            onPressed: () async {
+                              try {
+                                await store.setDefaultAddress(a.id);
+                              } catch (_) {
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(
+                                    behavior: SnackBarBehavior.floating,
+                                    backgroundColor: crimson,
+                                    content: Text(
+                                      'Could not update default address.',
+                                    ),
+                                  ),
+                                );
+                              }
+                            },
                             child: const Text('Set Default'),
                           ),
                         const Spacer(),
                         IconButton(
-                          onPressed: () => store.removeAddress(a.id),
+                          onPressed: () async {
+                            try {
+                              await store.removeAddress(a.id);
+                            } catch (_) {
+                              if (!context.mounted) return;
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  behavior: SnackBarBehavior.floating,
+                                  backgroundColor: crimson,
+                                  content: Text('Could not delete address.'),
+                                ),
+                              );
+                            }
+                          },
                           icon: const Icon(
                             Icons.delete_outline,
                             color: crimson,

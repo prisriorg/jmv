@@ -14,57 +14,96 @@ pub struct AdminLoginRequest {
     pub password: String,
 }
 
+const ADMIN_SESSION_TTL_SECS: i64 = 24 * 60 * 60; // 24 hours
+const ADMIN_RATE_WINDOW_SECS: i64 = 5 * 60; // 5 minutes
+const ADMIN_MAX_FAILED_ATTEMPTS: usize = 5;
+
 pub async fn require_admin(
     state: &AppState,
     headers: &HeaderMap,
 ) -> Result<(), (StatusCode, Json<Value>)> {
-    let token = headers
-        .get("authorization")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|s| s.strip_prefix("Bearer "))
-        .map(str::trim)
-        .unwrap_or("");
-    if token.is_empty() {
+    let Some(token) = crate::routes::auth::extract_bearer_token(headers) else {
         return Err((
             StatusCode::UNAUTHORIZED,
             Json(json!({ "error": "Admin login required" })),
         ));
-    }
-    let exists: Option<(String,)> =
-        sqlx::query_as("SELECT token FROM admin_sessions WHERE token = ?")
+    };
+    let now = crate::routes::auth::now_unix();
+    let row: Option<(i64,)> =
+        sqlx::query_as("SELECT expires_at FROM admin_sessions WHERE token = ?")
             .bind(token)
             .fetch_optional(&state.pool)
             .await
-            .ok()
-            .flatten();
-    if exists.is_none() {
-        return Err((
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "Database error" })),
+                )
+            })?;
+    match row {
+        Some((expires_at,)) if expires_at > now => Ok(()),
+        Some(_) => {
+            let _ = sqlx::query("DELETE FROM admin_sessions WHERE token = ?")
+                .bind(token)
+                .execute(&state.pool)
+                .await;
+            Err((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "Admin session expired" })),
+            ))
+        }
+        None => Err((
             StatusCode::UNAUTHORIZED,
-            Json(json!({ "error": "Invalid or expired admin session" })),
-        ));
+            Json(json!({ "error": "Invalid admin session" })),
+        )),
     }
-    Ok(())
 }
 
 pub async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(payload): Json<AdminLoginRequest>,
 ) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let client_key = headers
+        .get("cf-connecting-ip")
+        .or_else(|| headers.get("x-forwarded-for"))
+        .and_then(|v| v.to_str().ok())
+        .map(|s| s.split(',').next().unwrap_or("global").trim().to_string())
+        .unwrap_or_else(|| "global".to_string());
+    let now = crate::routes::auth::now_unix();
+
+    {
+        let mut attempts = state.admin_login_attempts.lock().unwrap();
+        let entry = attempts.entry(client_key.clone()).or_default();
+        entry.retain(|ts| now - *ts < ADMIN_RATE_WINDOW_SECS);
+        if entry.len() >= ADMIN_MAX_FAILED_ATTEMPTS {
+            return Err((
+                StatusCode::TOO_MANY_REQUESTS,
+                Json(json!({ "error": "Too many failed attempts. Please try again later." })),
+            ));
+        }
+    }
+
     if payload.password != state.config.admin_password {
+        let mut attempts = state.admin_login_attempts.lock().unwrap();
+        attempts.entry(client_key).or_default().push(now);
         return Err((
             StatusCode::UNAUTHORIZED,
             Json(json!({ "error": "Invalid admin password" })),
         ));
     }
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_nanos())
-        .unwrap_or(0);
-    let token = format!("jmv-adm-{now}-{:x}", std::process::id());
-    let created_at = (now / 1_000_000_000) as i64;
-    sqlx::query("INSERT INTO admin_sessions (token, created_at) VALUES (?, ?)")
+
+    {
+        let mut attempts = state.admin_login_attempts.lock().unwrap();
+        attempts.remove(&client_key);
+    }
+
+    let token = crate::routes::auth::random_token("jmv-adm");
+    let expires_at = now + ADMIN_SESSION_TTL_SECS;
+    sqlx::query("INSERT INTO admin_sessions (token, created_at, expires_at) VALUES (?, ?, ?)")
         .bind(&token)
-        .bind(created_at)
+        .bind(now)
+        .bind(expires_at)
         .execute(&state.pool)
         .await
         .map_err(|_| {
@@ -459,28 +498,38 @@ pub async fn update_order_status(
         }
     };
 
-    let prev_status: Option<(String,)> = sqlx::query_as("SELECT status FROM orders WHERE id = ?")
-        .bind(&id)
-        .fetch_optional(&state.pool)
-        .await
-        .map_err(|_| {
-            (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                Json(json!({ "error": "Database error" })),
-            )
-        })?;
-    let Some((old_status,)) = prev_status else {
-        return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Order not found" })),
-        ));
-    };
+    let now = crate::routes::auth::now_unix();
+    let (old_status, user_id): (String, String) =
+        sqlx::query_as("SELECT status, user_id FROM orders WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&state.pool)
+            .await
+            .map_err(|_| {
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    Json(json!({ "error": "Database error" })),
+                )
+            })?
+            .ok_or_else(|| {
+                (
+                    StatusCode::NOT_FOUND,
+                    Json(json!({ "error": "Order not found" })),
+                )
+            })?;
 
-    let res = sqlx::query("UPDATE orders SET status = ?, step_index = ? WHERE id = ?")
+    let mut tx = state.pool.begin().await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Database error" })),
+        )
+    })?;
+
+    let res = sqlx::query("UPDATE orders SET status = ?, step_index = ? WHERE id = ? AND status = ?")
         .bind(status)
         .bind(step_index)
         .bind(&id)
-        .execute(&state.pool)
+        .bind(&old_status)
+        .execute(&mut *tx)
         .await
         .map_err(|_| {
             (
@@ -490,44 +539,98 @@ pub async fn update_order_status(
         })?;
 
     if res.rows_affected() == 0 {
+        let _ = tx.rollback().await;
         return Err((
-            StatusCode::NOT_FOUND,
-            Json(json!({ "error": "Order not found" })),
+            StatusCode::CONFLICT,
+            Json(json!({ "error": "Order status changed concurrently" })),
         ));
     }
 
+    // Restore stock exactly once when transitioning into Cancelled from a non-Cancelled state
     if old_status != "Cancelled" && status == "Cancelled" {
         let items: Vec<(String, i64)> =
             sqlx::query_as("SELECT product_id, qty FROM order_items WHERE order_id = ?")
                 .bind(&id)
-                .fetch_all(&state.pool)
+                .fetch_all(&mut *tx)
                 .await
-                .unwrap_or_default();
+                .map_err(|_| {
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(json!({ "error": "Database error" })),
+                    )
+                })?;
+        let now_label = chrono::Utc::now().format("%d %b, %H:%M UTC").to_string();
         for (pid, qty) in items {
-            let _ = crate::routes::inventory::record_stock_change(
-                &state,
-                &pid,
-                qty,
-                "Order Cancelled",
-                &format!("Order {id} cancelled"),
-            )
-            .await;
+            let row: Option<(String, i64)> =
+                sqlx::query_as("SELECT name, stock FROM products WHERE id = ?")
+                    .bind(&pid)
+                    .fetch_optional(&mut *tx)
+                    .await
+                    .map_err(|_| {
+                        (
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            Json(json!({ "error": "Database error" })),
+                        )
+                    })?;
+            if let Some((pname, prev)) = row {
+                let next = prev.saturating_add(qty);
+                sqlx::query("UPDATE products SET stock = ? WHERE id = ?")
+                    .bind(next)
+                    .bind(&pid)
+                    .execute(&mut *tx)
+                    .await
+                    .map_err(|_| {
+                        (
+                            StatusCode::INTERNAL_SERVER_ERROR,
+                            Json(json!({ "error": "Database error" })),
+                        )
+                    })?;
+                sqlx::query(
+                    "INSERT INTO inventory_logs (product_id, product_name, change_qty, previous_stock, new_stock, reason, note, created_at)
+                     VALUES (?, ?, ?, ?, ?, 'Order Cancelled', ?, ?)",
+                )
+                .bind(&pid)
+                .bind(&pname)
+                .bind(qty)
+                .bind(prev)
+                .bind(next)
+                .bind(format!("Order {id} cancelled by admin"))
+                .bind(&now_label)
+                .execute(&mut *tx)
+                .await
+                .map_err(|_| {
+                    (
+                        StatusCode::INTERNAL_SERVER_ERROR,
+                        Json(json!({ "error": "Database error" })),
+                    )
+                })?;
+            }
         }
     }
 
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis())
-        .unwrap_or(0);
-    let _ = sqlx::query(
-        "INSERT INTO notifications (id, title, body, time, is_read)
-         VALUES (?, ?, ?, 'Just now', 0)",
+    sqlx::query(
+        "INSERT INTO notifications (id, user_id, title, body, time, is_read)
+         VALUES (?, ?, ?, ?, 'Just now', 0)",
     )
-    .bind(format!("n-status-{id}-{now}"))
+    .bind(format!("n-status-{id}-{now}-{}", crate::routes::auth::random_token("n")))
+    .bind(&user_id)
     .bind(format!("Order {status} ({id})"))
     .bind(format!("Your order {id} status is now {status}."))
-    .execute(&state.pool)
-    .await;
+    .execute(&mut *tx)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Database error" })),
+        )
+    })?;
+
+    tx.commit().await.map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Database error" })),
+        )
+    })?;
 
     Ok(Json(json!({
         "id": id,
@@ -646,6 +749,82 @@ pub async fn delete_coupon(
         ));
     }
     Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn admin_list_orders(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<crate::models::OrderRecord>>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
+    crate::routes::orders::fetch_all_orders(&state)
+        .await
+        .map(Json)
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Failed to load orders" })),
+            )
+        })
+}
+
+pub async fn admin_list_addresses(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<crate::models::Address>>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
+    let rows: Vec<(String, String, String, String, String, String, i64)> = sqlx::query_as(
+        "SELECT id, name, phone, line, city, pincode, is_default FROM addresses ORDER BY rowid DESC",
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to load addresses" })),
+        )
+    })?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|(id, name, phone, line, city, pincode, is_def)| crate::models::Address {
+                id,
+                name,
+                phone,
+                line,
+                city,
+                pincode,
+                is_default: is_def != 0,
+            })
+            .collect(),
+    ))
+}
+
+pub async fn admin_list_notifications(
+    State(state): State<AppState>,
+    headers: HeaderMap,
+) -> Result<Json<Vec<crate::models::AppNotification>>, (StatusCode, Json<Value>)> {
+    require_admin(&state, &headers).await?;
+    let rows: Vec<(String, String, String, String, i64)> = sqlx::query_as(
+        "SELECT id, title, body, time, is_read FROM notifications ORDER BY rowid DESC LIMIT 100",
+    )
+    .fetch_all(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to load notifications" })),
+        )
+    })?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|(id, title, body, time, is_read)| crate::models::AppNotification {
+                id,
+                title,
+                body,
+                time,
+                is_read: is_read != 0,
+            })
+            .collect(),
+    ))
 }
 
 pub async fn create_notification(
