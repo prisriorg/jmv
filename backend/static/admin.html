@@ -523,58 +523,67 @@
         </div>
       </div>
     </section>
-  </main>
-</div>
-
-<!-- Add/Edit Product Modal -->
-<div class="modal-bg" id="prod-modal">
-  <div class="modal">
-    <h2 id="prod-modal-title" style="font-size:18px;margin-bottom:14px;">Add New Product</h2>
-    <input type="hidden" id="f-id" />
-    <div class="field"><label>Product Name</label><input class="input" id="f-name" placeholder="e.g. Banarasi Gold Saree" /></div>
-    <div class="field"><label>Category</label><select class="input" id="f-cat"></select></div>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-      <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
-      <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
-    </div>
-    <div class="field"><label>Product Image</label>
-      <input type="hidden" id="f-img" value="" />
-      <label id="f-dropzone" style="display:flex;align-items:center;gap:12px;border:1.5px dashed #DFC6C9;background:#FFF9F9;border-radius:14px;padding:12px;cursor:pointer;transition:border-color .15s;">
-        <img id="f-img-preview" class="thumb" src="" alt="" style="width:58px;height:58px;display:none;" />
-        <div style="flex:1;min-width:0;">
-          <div id="f-upload-label" style="font-size:13px;font-weight:700;color:var(--wine);">Upload Product Photo</div>
-          <div id="f-upload-hint" style="font-size:11.5px;color:var(--muted);margin-top:2px;">Tap to choose JPG / PNG / WebP • Auto-optimized for fast loading</div>
+    <!-- FULL-PAGE: ADD / EDIT PRODUCT -->
+    <section id="view-product-form" class="view">
+      <div class="toolbar" style="margin-bottom:16px;">
+        <button class="btn-outline" onclick="switchView('products')">← Back to Products</button>
+      </div>
+      <div class="two-col" style="grid-template-columns:1.25fr 1fr;align-items:start;">
+        <div class="card">
+          <div class="card-head"><span id="prod-modal-title">Add New Product</span></div>
+          <input type="hidden" id="f-id" />
+          <div class="field"><label>Product Name</label><input class="input" id="f-name" placeholder="e.g. Banarasi Gold Saree" /></div>
+          <div class="field"><label>Category</label><select class="input" id="f-cat"></select></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
+            <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
+          </div>
+          <div class="field">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <label>Discount Preview</label>
+              <span id="f-discount-pill" class="pill-mint">40% OFF</span>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <label>Color Variants</label>
+              <button type="button" class="btn-outline" onclick="addVariantRow()">+ Add Variant</button>
+            </div>
+            <div id="f-variants" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+          <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;border-top:1px solid var(--border);padding-top:16px;">
+            <button class="btn-outline" onclick="switchView('products')">Cancel</button>
+            <button class="btn-primary" onclick="submitProduct()">Save Product</button>
+          </div>
         </div>
-        <span class="btn-outline" style="pointer-events:none;">Choose File</span>
-        <input type="file" id="f-img-file" accept="image/*" style="display:none;" onchange="handleMainImageUpload(this.files[0])" />
-      </label>
-    </div>
-    <div class="field">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <label>Discount Preview</label>
-        <span id="f-discount-pill" class="pill-mint">40% OFF</span>
-      </div>
-    </div>
-    <div class="field">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-        <label>Color Variants</label>
-        <button type="button" class="btn-outline" onclick="addVariantRow()">+ Add Variant</button>
-      </div>
-      <div id="f-variants" style="display:flex;flex-direction:column;gap:8px;"></div>
-    </div>
-    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
-      <button class="btn-outline" onclick="closeModal('prod-modal')">Cancel</button>
-      <button class="btn-primary" onclick="submitProduct()">Save Product</button>
-    </div>
-  </div>
-</div>
 
-<!-- Order Details Modal -->
-<div class="modal-bg" id="order-modal">
-  <div class="modal">
-    <div class="card-head"><span id="om-title">Order Details</span><button class="btn-outline" onclick="closeModal('order-modal')">Close</button></div>
-    <div id="om-body"></div>
-  </div>
+        <div class="card">
+          <div class="card-head"><span>Product Image</span></div>
+          <input type="hidden" id="f-img" value="" />
+          <label id="f-dropzone" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1.5px dashed #DFC6C9;background:#FFF9F9;border-radius:16px;padding:24px 16px;cursor:pointer;text-align:center;">
+            <img id="f-img-preview" class="thumb" src="" alt="" style="width:180px;height:210px;border-radius:14px;display:none;" />
+            <div>
+              <div id="f-upload-label" style="font-size:14px;font-weight:700;color:var(--wine);">Upload Product Photo</div>
+              <div id="f-upload-hint" style="font-size:12px;color:var(--muted);margin-top:4px;">Tap to choose JPG / PNG / WebP • Auto-optimized for fast loading</div>
+            </div>
+            <span class="btn-outline" style="pointer-events:none;">Choose File</span>
+            <input type="file" id="f-img-file" accept="image/*" style="display:none;" onchange="handleMainImageUpload(this.files[0])" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- FULL-PAGE: ORDER DETAILS -->
+    <section id="view-order-detail" class="view">
+      <div class="toolbar" style="margin-bottom:16px;">
+        <button class="btn-outline" onclick="switchView('orders')">← Back to Orders</button>
+      </div>
+      <div class="card">
+        <div class="card-head"><span id="om-title">Order Details</span></div>
+        <div id="om-body"></div>
+      </div>
+    </section>
+  </main>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -594,6 +603,8 @@ const titles = {
   transactions:['Transactions','Complete payment ledger with CSV export.'],
   coupons:['Coupons & Discounts','Manage active promotional codes.'],
   notifications:['Notifications','Send store updates and offers to customers.'],
+  'product-form':['Product Editor','Create or update product details, pricing, images, and color variants.'],
+  'order-detail':['Order Details','Review items, customer address, payment, and delivery status.'],
 };
 
 function toast(msg) {
@@ -608,17 +619,27 @@ function toggleDrawer(open) {
   document.getElementById('drawer-backdrop').classList.toggle('open', open);
 }
 
-function switchView(name) {
+function switchView(name, updateHash = true) {
+  if (!document.getElementById('view-' + name)) name = 'dashboard';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById('view-' + name)?.classList.add('active');
-  document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  document.getElementById('view-' + name).classList.add('active');
+  const navKey = name === 'product-form' ? 'products' : (name === 'order-detail' ? 'orders' : name);
+  document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === navKey));
   const [h, p] = titles[name] || titles.dashboard;
   document.getElementById('page-title').textContent = h;
   document.getElementById('page-sub').textContent = p;
   const sub = document.getElementById('mobile-subtitle');
-  if (sub) sub.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  if (sub) sub.textContent = name.replace('-', ' ').replace(/\b\w/g, c => c.toUpperCase());
+  if (updateHash && location.hash !== '#' + name) {
+    history.replaceState(null, '', '#' + name);
+  }
   toggleDrawer(false);
 }
+
+window.addEventListener('hashchange', () => {
+  const name = location.hash.replace('#', '') || 'dashboard';
+  switchView(name, false);
+});
 
 document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
 document.querySelectorAll('#chart-seg button').forEach(b => b.addEventListener('click', () => {
@@ -1093,26 +1114,32 @@ function openProductModal(id = '') {
   }
   updateDiscountPreview();
   updateImgPreview(p ? p.image : '');
-  document.getElementById('prod-modal').classList.add('open');
+  switchView('product-form');
 }
 
 function openOrderModal(id) {
   const o = state.orders.find(x => x.id === id);
   if (!o) return;
-  document.getElementById('om-title').textContent = `Order ${o.id} (${o.status})`;
+  const statuses = ['Confirmed','Packed','Shipped','Out for Delivery','Delivered','Cancelled'];
+  document.getElementById('om-title').textContent = `Order ${o.id}`;
   document.getElementById('om-body').innerHTML = `
-    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">${esc(o.address_summary)} • ${esc(o.payment_method)}</p>
-    ${(o.items || []).map(it => `<div class="top-item" style="margin-bottom:10px;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
+      <p style="font-size:13.5px;color:var(--muted);">${esc(o.address_summary)} • ${esc(o.payment_method)}</p>
+      <select class="status-select" onchange="updateStatus('${esc(o.id)}', this.value)">
+        ${statuses.map(st => `<option ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
+      </select>
+    </div>
+    ${(o.items || []).map(it => `<div class="top-item" style="margin-bottom:12px;padding:10px;border:1px solid var(--border);border-radius:12px;">
       <img class="thumb" src="${esc(it.image)}" alt="" />
       <div class="top-meta"><div class="top-name">${esc(it.name)}</div><div class="top-sub"><span>${esc(it.color)} • ${esc(it.size)} × ${it.qty}</span><strong>${fmt(it.price * it.qty)}</strong></div></div>
     </div>`).join('')}
-    <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;font-weight:800;">
+    <div style="border-top:1px solid var(--border);margin-top:14px;padding-top:12px;display:flex;justify-content:space-between;font-weight:800;font-size:16px;">
       <span>Total</span><span>${fmt(o.total)}</span>
     </div>`;
-  document.getElementById('order-modal').classList.add('open');
+  switchView('order-detail');
 }
 
-function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
 
 async function submitProduct() {
   const id = document.getElementById('f-id').value;
@@ -1138,7 +1165,7 @@ async function submitProduct() {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   });
-  closeModal('prod-modal');
+  switchView('products');
   toast(id ? 'Product updated' : 'Product added');
   loadAll();
 }
@@ -1225,6 +1252,8 @@ function exportTransactionsCsv() {
   a.click();
 }
 
+const initialView = location.hash.replace('#', '') || 'dashboard';
+switchView(initialView === 'product-form' ? 'products' : (initialView === 'order-detail' ? 'orders' : initialView), false);
 loadAll();
 </script>
 </body>
