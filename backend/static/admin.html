@@ -94,6 +94,9 @@
   .kpi-row { display: grid; grid-template-columns: 1.05fr 1.65fr 1.1fr; gap: 16px; margin-bottom: 16px; }
   .mid-row { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; margin-bottom: 16px; }
   .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .product-form-grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; align-items: start; margin-bottom: 16px; }
+  .status-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+  html, body { max-width: 100%; overflow-x: hidden; }
   .card {
     background: var(--card); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 18px 20px;
@@ -187,8 +190,8 @@
   .top-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top-sub { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; }
 
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; }
+  table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 13px; }
   th {
     text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted);
     padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
@@ -265,6 +268,13 @@
   }
   .drawer-backdrop.open { display: block; }
 
+  @media (max-width: 1180px) {
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .kpi-row > .card:last-child { grid-column: 1 / -1; }
+    .mid-row { grid-template-columns: 1fr; }
+    .product-form-grid { grid-template-columns: 1fr; }
+  }
+
   @media (max-width: 980px) {
     body { padding: 0; }
     .shell { display: block; border-radius: 0; min-height: 100vh; }
@@ -282,17 +292,35 @@
       overflow-y: auto;
     }
     aside.open { transform: translateX(0); }
-    main { padding: 16px 14px 28px; }
+    main { padding: 14px 12px 28px; }
     .topbar { display: none; }
-    .kpi-row, .mid-row, .two-col { grid-template-columns: 1fr; gap: 12px; }
-    .card { padding: 16px; border-radius: 16px; }
-    .card-wine { min-height: 136px; }
+    .kpi-row, .mid-row, .two-col, .product-form-grid { grid-template-columns: 1fr; gap: 12px; }
+    .kpi-row > .card:last-child { grid-column: auto; }
+    .card { padding: 15px 14px; border-radius: 16px; }
+    .card-wine { min-height: 132px; }
+    .card-head { flex-wrap: wrap; }
     .kpi-big { font-size: 25px; }
     .order-splits { gap: 8px; }
     .split-box { padding: 9px 10px; }
     .split-val { font-size: 18px; }
     .toolbar { flex-direction: column; align-items: stretch; }
-    .toolbar .input, .toolbar .btn-primary { width: 100% !important; }
+    .toolbar .input, .toolbar .btn-primary, .toolbar .btn-outline { width: 100% !important; }
+  }
+
+  @media (max-width: 640px) {
+    .bars, .bar-labels { gap: 8px; }
+    .bars { height: 150px; }
+    .bar-tip { font-size: 10px; padding: 2px 6px; }
+    .h-bar-label { width: 88px; font-size: 12px; }
+    .status-summary-grid { grid-template-columns: 1fr 1fr; }
+    .seg button { padding: 4px 8px; font-size: 11px; }
+    .form-price-grid { grid-template-columns: 1fr !important; }
+  }
+
+  @media (max-width: 420px) {
+    .order-splits { grid-template-columns: 1fr 1fr; }
+    .order-splits > .split-box:last-child { grid-column: 1 / -1; }
+    .kpi-big { font-size: 23px; }
   }
 </style>
 </head>
@@ -314,13 +342,19 @@
 <div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
 <div class="shell">
   <div class="mobile-bar">
-    <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+    <button class="icon-btn" onclick="toggleDrawer(true)" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <div style="flex:1;min-width:0;">
-      <div style="font-weight:800;font-size:15px;color:var(--wine);line-height:1.1;">JMV Admin</div>
+      <div style="font-weight:800;font-size:15px;color:var(--wine);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">JMV Admin</div>
       <div style="font-size:11px;color:var(--muted);" id="mobile-subtitle">Dashboard</div>
     </div>
-    <button class="btn-outline" onclick="loadAll()" aria-label="Refresh">↻</button>
-    <button class="btn-outline btn-danger" onclick="doAdminLogout()" aria-label="Logout">Logout</button>
+    <button class="icon-btn" onclick="loadAll()" title="Refresh" aria-label="Refresh">
+      <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <button class="icon-btn danger" onclick="doAdminLogout()" title="Logout" aria-label="Logout">
+      <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </button>
   </div>
   <aside id="sidebar">
     <div class="brand">
@@ -540,13 +574,13 @@
       <div class="toolbar" style="margin-bottom:16px;">
         <button class="btn-outline" onclick="switchView('products')">← Back to Products</button>
       </div>
-      <div class="two-col" style="grid-template-columns:1.25fr 1fr;align-items:start;">
+      <div class="product-form-grid">
         <div class="card">
           <div class="card-head"><span id="prod-modal-title">Add New Product</span></div>
           <input type="hidden" id="f-id" />
           <div class="field"><label>Product Name</label><input class="input" id="f-name" placeholder="e.g. Banarasi Gold Saree" /></div>
           <div class="field"><label>Category</label><select class="input" id="f-cat"></select></div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div class="form-price-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
             <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
             <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
           </div>
@@ -939,7 +973,7 @@ function renderAnalytics() {
     : '<div class="empty">No order payments yet</div>';
 
   const s = state.stats;
-  document.getElementById('status-breakdown').innerHTML = `<div class="order-splits" style="grid-template-columns:repeat(4,1fr);">
+  document.getElementById('status-breakdown').innerHTML = `<div class="status-summary-grid">
     <div class="split-box new"><div class="split-label">Confirmed / Packed</div><div class="split-val">${s.new_orders ?? 0}</div></div>
     <div class="split-box ship"><div class="split-label">Shipping</div><div class="split-val">${s.shipping_orders ?? 0}</div></div>
     <div class="split-box done"><div class="split-label">Delivered</div><div class="split-val">${s.finished_orders ?? 0}</div></div>
