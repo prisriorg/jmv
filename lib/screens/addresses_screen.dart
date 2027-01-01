@@ -57,17 +57,35 @@ class AddressesScreen extends StatelessWidget {
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: () {
-                  if (name.text.trim().isEmpty || line.text.trim().isEmpty) {
+                  final n = name.text.trim();
+                  final ph = phone.text.trim();
+                  final ln = line.text.trim();
+                  final ct = city.text.trim();
+                  final pin = pincode.text.trim();
+                  if (n.isEmpty ||
+                      ph.length < 10 ||
+                      ln.isEmpty ||
+                      ct.isEmpty ||
+                      pin.length < 6) {
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: crimson,
+                        content: Text(
+                          'Please fill name, 10-digit phone, address, city & pincode',
+                        ),
+                      ),
+                    );
                     return;
                   }
                   store.addAddress(
                     Address(
                       id: 'addr-${DateTime.now().millisecondsSinceEpoch}',
-                      name: name.text.trim(),
-                      phone: phone.text.trim(),
-                      line: line.text.trim(),
-                      city: city.text.trim(),
-                      pincode: pincode.text.trim(),
+                      name: n,
+                      phone: ph,
+                      line: ln,
+                      city: ct,
+                      pincode: pin,
                       isDefault: true,
                     ),
                   );

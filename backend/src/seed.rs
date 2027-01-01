@@ -103,15 +103,7 @@ pub fn products() -> Vec<Product> {
 }
 
 pub fn addresses() -> Vec<Address> {
-    vec![Address {
-        id: "addr-1".to_string(),
-        name: "Priya Sharma".to_string(),
-        phone: "+91 98765 43210".to_string(),
-        line: "12, Rose Garden Lane, Civil Lines".to_string(),
-        city: "Jaipur".to_string(),
-        pincode: "302006".to_string(),
-        is_default: true,
-    }]
+    Vec::new()
 }
 
 pub fn notifications() -> Vec<AppNotification> {

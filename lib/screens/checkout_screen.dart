@@ -18,9 +18,24 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   void _placeOrder() {
     final addr = store.defaultAddress;
     if (addr == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a delivery address')),
-      );
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: crimson,
+            content: const Text('Please add a delivery address first'),
+            action: SnackBarAction(
+              label: 'ADD',
+              textColor: lightGold,
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AddressesScreen(),
+                ),
+              ),
+            ),
+          ),
+        );
       return;
     }
 
@@ -75,7 +90,28 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         border: Border.all(color: gold.withValues(alpha: 0.6)),
                       ),
                       child: addr == null
-                          ? const Text('No address saved')
+                          ? Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'No delivery address added yet',
+                                    style: TextStyle(color: crimson),
+                                  ),
+                                ),
+                                FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: wine,
+                                  ),
+                                  onPressed: () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const AddressesScreen(),
+                                    ),
+                                  ),
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text('Add'),
+                                ),
+                              ],
+                            )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [

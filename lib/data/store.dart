@@ -362,17 +362,7 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  final List<Address> addresses = [
-    const Address(
-      id: 'addr-1',
-      name: 'Priya Sharma',
-      phone: '+91 98765 43210',
-      line: '12, Rose Garden Lane, Civil Lines',
-      city: 'Jaipur',
-      pincode: '302006',
-      isDefault: true,
-    ),
-  ];
+  final List<Address> addresses = [];
 
   final List<OrderRecord> orders = [];
 
