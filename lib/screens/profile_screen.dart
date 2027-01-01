@@ -5,6 +5,7 @@ import '../core/theme.dart';
 import '../data/store.dart';
 import 'addresses_screen.dart';
 import 'help_support_screen.dart';
+import 'legal_screen.dart';
 import 'login_screen.dart';
 import 'notifications_screen.dart';
 import 'orders_screen.dart';
@@ -117,8 +118,94 @@ class ProfileScreen extends StatelessWidget {
               'Help & Support',
               const HelpSupportScreen(),
             ),
+            const SizedBox(height: 8),
+            _tile(
+              context,
+              Icons.privacy_tip_outlined,
+              'Privacy Policy',
+              const LegalScreen(type: LegalDocType.privacy),
+            ),
+            _tile(
+              context,
+              Icons.description_outlined,
+              'Terms & Conditions',
+              const LegalScreen(type: LegalDocType.terms),
+            ),
+            _tile(
+              context,
+              Icons.assignment_return_outlined,
+              'Return & Refund Policy',
+              const LegalScreen(type: LegalDocType.returns),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Material(
+                color: const Color(0xFFFFF8F0),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: crimson.withValues(alpha: 0.4)),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: ListTile(
+                  leading: const Icon(
+                    Icons.delete_outline,
+                    color: crimson,
+                  ),
+                  title: const Text(
+                    'Delete Account',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      color: crimson,
+                    ),
+                  ),
+                  trailing: const Icon(Icons.chevron_right, color: crimson),
+                  onTap: () => _confirmDeleteAccount(context),
+                ),
+              ),
+            ),
+            const SizedBox(height: 6),
+            const Center(
+              child: Text(
+                'JMV v1.0.0',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _confirmDeleteAccount(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: cream,
+        title: Text('Delete Account?', style: serif(20)),
+        content: const Text(
+          'This will clear your login session, wishlist, and cart data from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: crimson),
+            onPressed: () {
+              store.deleteAccount();
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  behavior: SnackBarBehavior.floating,
+                  backgroundColor: wine,
+                  content: Text('Account data cleared'),
+                ),
+              );
+            },
+            child: const Text('Delete'),
+          ),
+        ],
       ),
     );
   }

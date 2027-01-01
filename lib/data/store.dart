@@ -351,6 +351,17 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Play Store compliance: clears user account and local profile state.
+  void deleteAccount() {
+    loggedInPhone = null;
+    wishlist.clear();
+    cart.clear();
+    cartSizes.clear();
+    cartColors.clear();
+    appliedCoupon = null;
+    notifyListeners();
+  }
+
   final List<Address> addresses = [
     const Address(
       id: 'addr-1',
