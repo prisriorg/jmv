@@ -7,6 +7,8 @@ import '../core/effects.dart';
 import '../core/theme.dart';
 import '../data/store.dart';
 import '../widgets/product_card.dart';
+import '../widgets/product_image.dart';
+import '../widgets/skeleton.dart';
 import 'notifications_screen.dart';
 
 class HomePage extends StatefulWidget {
@@ -24,73 +26,122 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final found = products
-        .where(
-          (p) => '${p.name} ${p.category}'.toLowerCase().contains(
-            _query.toLowerCase(),
-          ),
-        )
-        .toList();
+    return ListenableBuilder(
+      listenable: store,
+      builder: (_, _) {
+        final showSkeleton = store.isLoading && !store.isSynced;
+        final found = products
+            .where(
+              (p) => '${p.name} ${p.category}'.toLowerCase().contains(
+                _query.toLowerCase(),
+              ),
+            )
+            .toList();
 
-    return ListView(
-      padding: EdgeInsets.zero,
-      children: [
-        _header(context),
-        const Reveal(delay: 150, child: BannerSlider()),
-        Reveal(delay: 300, child: _categoryRow()),
-        Reveal(
-          delay: 450,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
-            child: Row(
-              children: [
-                const Icon(Icons.workspace_premium, color: Color(0xFFC9861F)),
-                const SizedBox(width: 8),
-                Expanded(child: Text('New Arrivals', style: serif(21))),
-                TextButton(
-                  onPressed: () => widget.onCategory(null),
-                  child: const Text('View All →'),
-                ),
-              ],
-            ),
-          ),
-        ),
-        Reveal(
-          delay: 600,
-          child: SizedBox(
-            height: 230,
-            child: found.isEmpty
-                ? const Center(child: Text('No products found'))
-                : ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-                    itemCount: found.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 10),
-                    itemBuilder: (_, i) => SizedBox(
-                      width: 132,
-                      child: ProductCard(found[i], tag: 'home-${found[i].id}'),
-                    ),
+        return RefreshIndicator(
+          color: wine,
+          onRefresh: store.syncFromBackend,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _header(context),
+              Reveal(
+                delay: 150,
+                child: BannerSlider(onShopNow: () => widget.onCategory(null)),
+              ),
+              Reveal(
+                delay: 300,
+                child: showSkeleton
+                    ? const HomeCategoryRowSkeleton()
+                    : _categoryRow(),
+              ),
+              Reveal(
+                delay: 450,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.workspace_premium,
+                        color: Color(0xFFC9861F),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text('New Arrivals', style: serif(21))),
+                      TextButton(
+                        onPressed: () => widget.onCategory(null),
+                        child: const Text('View All →'),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+              Reveal(
+                delay: 600,
+                child: showSkeleton
+                    ? const HomeHorizontalProductsSkeleton()
+                    : SizedBox(
+                        height: 230,
+                        child: found.isEmpty
+                            ? const Center(child: Text('No products found'))
+                            : ListView.separated(
+                                scrollDirection: Axis.horizontal,
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  4,
+                                  16,
+                                  10,
+                                ),
+                                itemCount: found.length,
+                                separatorBuilder: (_, __) =>
+                                    const SizedBox(width: 10),
+                                itemBuilder: (_, i) => SizedBox(
+                                  width: 132,
+                                  child: ProductCard(
+                                    found[i],
+                                    tag: 'home-${found[i].id}',
+                                  ),
+                                ),
+                              ),
+                      ),
+              ),
+              Reveal(
+                delay: 750,
+                child: Bouncy(
+                  onTap: () => widget.onCategory(null),
+                  child: const OfferBanner(),
+                ),
+              ),
+              Reveal(
+                delay: 820,
+                child: _sectionHeader(
+                  Icons.auto_awesome,
+                  'Shop by Occasion',
+                  onTap: () => widget.onCategory(null),
+                ),
+              ),
+              Reveal(delay: 880, child: _occasionRow()),
+              Reveal(
+                delay: 920,
+                child: _sectionHeader(
+                  Icons.local_fire_department,
+                  'Best Sellers',
+                  onTap: () => widget.onCategory(null),
+                ),
+              ),
+              Reveal(
+                delay: 960,
+                child: showSkeleton
+                    ? const CategoryGridSkeleton(itemCount: 4)
+                    : _bestSellersGrid(found),
+              ),
+              Reveal(delay: 1000, child: _pricePicksRow()),
+              Reveal(delay: 1040, child: _bridalSpotlight()),
+              const Reveal(delay: 1080, child: _TrustStrip()),
+              const SizedBox(height: 16),
+            ],
           ),
-        ),
-        const Reveal(delay: 750, child: OfferBanner()),
-        Reveal(delay: 820, child: _sectionHeader(
-          Icons.auto_awesome,
-          'Shop by Occasion',
-          onTap: () => widget.onCategory(null),
-        )),
-        Reveal(delay: 880, child: _occasionRow()),
-        Reveal(delay: 920, child: _sectionHeader(
-          Icons.local_fire_department,
-          'Best Sellers',
-          onTap: () => widget.onCategory(null),
-        )),
-        Reveal(delay: 960, child: _bestSellersGrid(found)),
-        Reveal(delay: 1000, child: _pricePicksRow()),
-        Reveal(delay: 1040, child: _bridalSpotlight()),
-        const Reveal(delay: 1080, child: _TrustStrip()),
-        const SizedBox(height: 16),
-      ],
+        );
+      },
     );
   }
 
@@ -483,13 +534,67 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _categoryRow() {
-    const catImages = [
-      'assets/images/cat_saree.jpg',
-      'assets/images/cat_kurti.jpg',
-      'assets/images/cat_suit.jpg',
-      'assets/images/cat_lehenga.jpg',
-      'assets/images/cat_men.jpg',
-    ];
+    final items = categoryItems.isNotEmpty
+        ? categoryItems
+        : const [
+            CategoryItem(name: 'Sarees', image: 'assets/images/cat_saree.jpg'),
+            CategoryItem(name: 'Kurtis', image: 'assets/images/cat_kurti.jpg'),
+            CategoryItem(name: 'Suits', image: 'assets/images/cat_suit.jpg'),
+            CategoryItem(name: 'Lehengas', image: 'assets/images/cat_lehenga.jpg'),
+            CategoryItem(name: "Men's Wear", image: 'assets/images/cat_men.jpg'),
+          ];
+
+    Widget buildCatTile(CategoryItem cat) => Bouncy(
+      onTap: () => widget.onCategory(cat.name),
+      child: Column(
+        children: [
+          Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: cream,
+              border: Border.all(color: gold, width: 1.6),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x226B0A1E),
+                  blurRadius: 6,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: ClipOval(
+              child: cat.image.isNotEmpty
+                  ? productImage(
+                      cat.image,
+                      fit: BoxFit.cover,
+                      width: 60,
+                      height: 60,
+                    )
+                  : Center(
+                      child: Text(
+                        cat.name.isNotEmpty ? cat.name[0].toUpperCase() : 'J',
+                        style: serif(22, color: wine),
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            cat.name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF3A1A1A),
+              height: 1.15,
+            ),
+          ),
+        ],
+      ),
+    );
 
     return Container(
       margin: const EdgeInsets.fromLTRB(10, 10, 10, 4),
@@ -506,56 +611,23 @@ class _HomePageState extends State<HomePage> {
           ),
         ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < categories.length; i++)
-            Expanded(
-              child: Bouncy(
-                onTap: () => widget.onCategory(categories[i]),
-                child: Column(
-                  children: [
-                    Container(
-                      width: 60,
-                      height: 60,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: cream,
-                        border: Border.all(color: gold, width: 1.6),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x226B0A1E),
-                            blurRadius: 6,
-                            offset: Offset(0, 3),
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          catImages[i],
-                          fit: BoxFit.cover,
-                          alignment: Alignment.topCenter,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      categories[i],
-                      textAlign: TextAlign.center,
-                      maxLines: 2,
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF3A1A1A),
-                        height: 1.15,
-                      ),
-                    ),
-                  ],
-                ),
+      child: items.length <= 5
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final cat in items) Expanded(child: buildCatTile(cat)),
+              ],
+            )
+          : SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final cat in items)
+                    SizedBox(width: 78, child: buildCatTile(cat)),
+                ],
               ),
             ),
-        ],
-      ),
     );
   }
 }
@@ -691,7 +763,9 @@ class GarmentPainter extends CustomPainter {
 }
 
 class BannerSlider extends StatefulWidget {
-  const BannerSlider({super.key});
+  const BannerSlider({super.key, this.onShopNow});
+
+  final VoidCallback? onShopNow;
 
   @override
   State<BannerSlider> createState() => _BannerSliderState();
@@ -778,18 +852,21 @@ class _BannerSliderState extends State<BannerSlider> {
                           ),
                           Text(_slides[i].$2, style: script(26)),
                           const SizedBox(height: 14),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 8,
-                            ),
-                            decoration: BoxDecoration(
-                              border: Border.all(color: gold),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: const Text(
-                              'Shop Now →',
-                              style: TextStyle(color: lightGold),
+                          Bouncy(
+                            onTap: widget.onShopNow ?? () {},
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                border: Border.all(color: gold),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: const Text(
+                                'Shop Now →',
+                                style: TextStyle(color: lightGold),
+                              ),
                             ),
                           ),
                         ],

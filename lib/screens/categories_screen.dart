@@ -4,6 +4,7 @@ import '../core/effects.dart';
 import '../core/theme.dart';
 import '../data/store.dart';
 import '../widgets/product_card.dart';
+import '../widgets/skeleton.dart';
 
 enum _SortOption { popular, priceLow, priceHigh, discount }
 
@@ -114,9 +115,19 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           ),
           Expanded(
-            child: items.isEmpty
-                ? const Center(child: Text('No products found'))
-                : GridView.builder(
+            child: ListenableBuilder(
+              listenable: store,
+              builder: (_, _) {
+                if (store.isLoading && !store.isSynced) {
+                  return const CategoryGridSkeleton();
+                }
+                if (items.isEmpty) {
+                  return const Center(child: Text('No products found'));
+                }
+                return RefreshIndicator(
+                  color: wine,
+                  onRefresh: store.syncFromBackend,
+                  child: GridView.builder(
                     padding: const EdgeInsets.all(14),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
@@ -131,6 +142,9 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
                       child: ProductCard(items[i], tag: 'cat-${items[i].id}'),
                     ),
                   ),
+                );
+              },
+            ),
           ),
         ],
       ),

@@ -125,12 +125,41 @@ List<Product> products = [
   Product('30', 'Groom Velvet Sherwani Set', "Men's Wear", 'assets/images/p6_navy_sherwani.jpg', 4499, 7499, variants: _menVariants),
 ];
 
+class CategoryItem {
+  const CategoryItem({
+    required this.name,
+    required this.image,
+    this.sortOrder = 0,
+    this.productCount = 0,
+  });
+
+  factory CategoryItem.fromJson(Map<String, dynamic> j) => CategoryItem(
+    name: j['name'] as String? ?? '',
+    image: j['image'] as String? ?? '',
+    sortOrder: (j['sort_order'] as num?)?.toInt() ?? 0,
+    productCount: (j['product_count'] as num?)?.toInt() ?? 0,
+  );
+
+  final String name;
+  final String image;
+  final int sortOrder;
+  final int productCount;
+}
+
 List<String> categories = [
   'Sarees',
   'Kurtis',
   'Suits',
   'Lehengas',
   "Men's Wear",
+];
+
+List<CategoryItem> categoryItems = const [
+  CategoryItem(name: 'Sarees', image: 'assets/images/cat_saree.jpg', sortOrder: 0),
+  CategoryItem(name: 'Kurtis', image: 'assets/images/cat_kurti.jpg', sortOrder: 1),
+  CategoryItem(name: 'Suits', image: 'assets/images/cat_suit.jpg', sortOrder: 2),
+  CategoryItem(name: 'Lehengas', image: 'assets/images/cat_lehenga.jpg', sortOrder: 3),
+  CategoryItem(name: "Men's Wear", image: 'assets/images/cat_men.jpg', sortOrder: 4),
 ];
 
 class Address {
@@ -237,10 +266,13 @@ class Store extends ChangeNotifier {
 
   bool get isLoggedIn => loggedInPhone != null;
   bool isSynced = false;
+  bool isLoading = false;
 
   /// Fetches live categories, catalog (R2 WebP URLs), addresses, orders,
   /// notifications, and active coupons from the Rust backend.
   Future<void> syncFromBackend() async {
+    isLoading = true;
+    notifyListeners();
     try {
       final results = await Future.wait([
         ApiService.getList('/products'),
@@ -248,11 +280,23 @@ class Store extends ChangeNotifier {
         ApiService.getList('/orders'),
         ApiService.getList('/notifications'),
         ApiService.getList('/coupons'),
+        ApiService.getList('/categories/details').catchError(
+          (_) => <Map<String, dynamic>>[],
+        ),
       ]);
 
       final liveProducts = results[0].map(Product.fromJson).toList();
       if (liveProducts.isNotEmpty) {
         products = liveProducts;
+      }
+
+      final liveCats = results[5]
+          .map(CategoryItem.fromJson)
+          .where((c) => c.name.isNotEmpty)
+          .toList();
+      if (liveCats.isNotEmpty) {
+        categoryItems = liveCats;
+        categories = liveCats.map((c) => c.name).toList();
       }
 
       final liveCoupons = <String, int>{};
@@ -335,9 +379,11 @@ class Store extends ChangeNotifier {
         );
 
       isSynced = true;
-      notifyListeners();
     } catch (_) {
       // Keep bundled fallback data silently when offline.
+    } finally {
+      isLoading = false;
+      notifyListeners();
     }
   }
 

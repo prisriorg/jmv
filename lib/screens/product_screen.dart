@@ -23,17 +23,32 @@ class _ProductPageState extends State<ProductPage> {
   final _imageKey = GlobalKey();
   final _cartIconKey = GlobalKey();
   String _size = 'Free Size';
-  int _variantIndex = 0;
+  int _variantIndex = -1;
   bool _cartBounce = false;
   bool _isFlying = false;
 
-  String _activeImage(Product p) => p.variants.isNotEmpty
-      ? p.variants[_variantIndex.clamp(0, p.variants.length - 1)].image
-      : p.image;
+  @override
+  void initState() {
+    super.initState();
+    final idx = widget.product.variants.indexWhere(
+      (v) => v.image == widget.product.image,
+    );
+    _variantIndex = idx;
+  }
 
-  String _activeColor(Product p) => p.variants.isNotEmpty
-      ? p.variants[_variantIndex.clamp(0, p.variants.length - 1)].name
-      : 'Standard';
+  String _activeImage(Product p) {
+    if (_variantIndex >= 0 && _variantIndex < p.variants.length) {
+      return p.variants[_variantIndex].image;
+    }
+    return p.image;
+  }
+
+  String _activeColor(Product p) {
+    if (_variantIndex >= 0 && _variantIndex < p.variants.length) {
+      return p.variants[_variantIndex].name;
+    }
+    return p.variants.isNotEmpty ? p.variants.first.name : 'Standard';
+  }
 
   void _onAddToCart(Product p) {
     if (_isFlying) return;
