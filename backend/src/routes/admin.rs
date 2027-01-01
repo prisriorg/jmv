@@ -294,13 +294,16 @@ pub async fn create_product(
     Ok((
         StatusCode::CREATED,
         Json(Product {
-            id,
+            id: id.clone(),
             name: payload.name.trim().to_string(),
             category: payload.category.trim().to_string(),
             image: state.config.resolve_image_url(&image),
             price: payload.price,
             mrp,
             discount_pct,
+            sku: format!("JMV-{}", &id[id.len().saturating_sub(4)..]),
+            stock: 20,
+            low_stock_threshold: 5,
             variants: saved_variants,
         }),
     ))
@@ -396,6 +399,9 @@ pub async fn update_product(
         price: payload.price,
         mrp,
         discount_pct,
+        sku: String::new(),
+        stock: 0,
+        low_stock_threshold: 5,
         variants: saved_variants,
     }))
 }
@@ -449,6 +455,23 @@ pub async fn update_order_status(
         }
     };
 
+    let prev_status: Option<(String,)> = sqlx::query_as("SELECT status FROM orders WHERE id = ?")
+        .bind(&id)
+        .fetch_optional(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Database error" })),
+            )
+        })?;
+    let Some((old_status,)) = prev_status else {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Order not found" })),
+        ));
+    };
+
     let res = sqlx::query("UPDATE orders SET status = ?, step_index = ? WHERE id = ?")
         .bind(status)
         .bind(step_index)
@@ -467,6 +490,25 @@ pub async fn update_order_status(
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "Order not found" })),
         ));
+    }
+
+    if old_status != "Cancelled" && status == "Cancelled" {
+        let items: Vec<(String, i64)> =
+            sqlx::query_as("SELECT product_id, qty FROM order_items WHERE order_id = ?")
+                .bind(&id)
+                .fetch_all(&state.pool)
+                .await
+                .unwrap_or_default();
+        for (pid, qty) in items {
+            let _ = crate::routes::inventory::record_stock_change(
+                &state,
+                &pid,
+                qty,
+                "Order Cancelled",
+                &format!("Order {id} cancelled"),
+            )
+            .await;
+        }
     }
 
     let now = std::time::SystemTime::now()

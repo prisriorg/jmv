@@ -33,6 +33,9 @@ fn p(
         price,
         mrp,
         discount_pct,
+        sku: format!("JMV-{id:0>3}"),
+        stock: 20,
+        low_stock_threshold: 5,
         variants,
     }
 }

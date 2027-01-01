@@ -36,8 +36,8 @@ pub async fn list_products(
     State(state): State<AppState>,
     Query(query): Query<ProductQuery>,
 ) -> Result<Json<Vec<Product>>, (StatusCode, Json<Value>)> {
-    let rows: Vec<(String, String, String, String, i64, i64, i64)> =
-        sqlx::query_as("SELECT id, name, category, image, price, mrp, discount_pct FROM products")
+    let rows: Vec<(String, String, String, String, i64, i64, i64, String, i64, i64)> =
+        sqlx::query_as("SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold FROM products")
             .fetch_all(&state.pool)
             .await
             .map_err(|_| {
@@ -60,7 +60,7 @@ pub async fn list_products(
 
     let mut items: Vec<Product> = rows
         .into_iter()
-        .map(|(id, name, category, image, price, mrp, discount_pct)| {
+        .map(|(id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold)| {
             let variants = var_rows
                 .iter()
                 .filter(|(pid, _, _, _)| pid == &id)
@@ -78,6 +78,9 @@ pub async fn list_products(
                 price: price as u32,
                 mrp: mrp as u32,
                 discount_pct: discount_pct as u32,
+                sku,
+                stock,
+                low_stock_threshold,
                 variants,
             }
         })
@@ -116,8 +119,8 @@ pub async fn get_product(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Product>, (StatusCode, Json<Value>)> {
-    let row: Option<(String, String, String, String, i64, i64, i64)> = sqlx::query_as(
-        "SELECT id, name, category, image, price, mrp, discount_pct FROM products WHERE id = ?",
+    let row: Option<(String, String, String, String, i64, i64, i64, String, i64, i64)> = sqlx::query_as(
+        "SELECT id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold FROM products WHERE id = ?",
     )
     .bind(&id)
     .fetch_optional(&state.pool)
@@ -129,7 +132,7 @@ pub async fn get_product(
         )
     })?;
 
-    let Some((pid, name, category, image, price, mrp, discount_pct)) = row else {
+    let Some((pid, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold)) = row else {
         return Err((
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "Product not found" })),
@@ -166,6 +169,9 @@ pub async fn get_product(
         price: price as u32,
         mrp: mrp as u32,
         discount_pct: discount_pct as u32,
+        sku,
+        stock,
+        low_stock_threshold,
         variants,
     }))
 }

@@ -86,6 +86,18 @@ CREATE TABLE IF NOT EXISTS admin_sessions (
     token TEXT PRIMARY KEY,
     created_at INTEGER NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS inventory_logs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id TEXT NOT NULL,
+    product_name TEXT NOT NULL,
+    change_qty INTEGER NOT NULL,
+    previous_stock INTEGER NOT NULL,
+    new_stock INTEGER NOT NULL,
+    reason TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
 "#;
 
 pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
@@ -102,7 +114,24 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         sqlx::query(stmt).execute(&pool).await?;
     }
 
+    // Safe idempotent column upgrades for existing databases
+    for alter in [
+        "ALTER TABLE products ADD COLUMN sku TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 20",
+        "ALTER TABLE products ADD COLUMN low_stock_threshold INTEGER NOT NULL DEFAULT 5",
+    ] {
+        let _ = sqlx::query(alter).execute(&pool).await;
+    }
+
     seed_if_empty(&pool).await?;
+
+    // Backfill SKUs for any existing rows with empty SKU
+    let _ = sqlx::query(
+        "UPDATE products SET sku = 'JMV-' || printf('%03s', id) WHERE sku = ''",
+    )
+    .execute(&pool)
+    .await;
+
     Ok(pool)
 }
 

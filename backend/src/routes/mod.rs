@@ -10,6 +10,7 @@ pub mod admin;
 pub mod auth;
 pub mod catalog;
 pub mod health;
+pub mod inventory;
 pub mod media;
 pub mod notifications;
 pub mod orders;
@@ -23,6 +24,10 @@ pub fn api_router() -> Router<AppState> {
         .route("/admin/login", post(admin::login))
         .route("/admin/logout", post(admin::logout))
         .route("/admin/upload", post(upload::upload_image))
+        .route("/admin/inventory/summary", get(inventory::summary))
+        .route("/admin/inventory/logs", get(inventory::list_logs))
+        .route("/admin/inventory/:id/adjust", post(inventory::adjust_stock))
+        .route("/admin/inventory/:id/settings", put(inventory::update_settings))
         .route("/admin/stats", get(admin::stats))
         .route("/admin/products", post(admin::create_product))
         .route(

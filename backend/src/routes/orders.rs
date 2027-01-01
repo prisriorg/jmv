@@ -286,6 +286,14 @@ pub async fn create_order(
         .execute(&state.pool)
         .await
         .ok();
+        let _ = crate::routes::inventory::record_stock_change(
+            &state,
+            &item.product_id,
+            -(item.qty as i64),
+            "Sale",
+            &format!("Order {id}"),
+        )
+        .await;
         item.image = state.config.resolve_image_url(&item.image);
     }
 
@@ -343,6 +351,19 @@ pub async fn cancel_order(
             StatusCode::NOT_FOUND,
             Json(json!({ "error": "Order not found" })),
         ));
+    }
+
+    // Restore stock for cancelled order items
+    let restored = load_order_items(&state, &id).await;
+    for it in restored {
+        let _ = crate::routes::inventory::record_stock_change(
+            &state,
+            &it.product_id,
+            it.qty as i64,
+            "Order Cancelled",
+            &format!("Restored from {id}"),
+        )
+        .await;
     }
 
     let now = std::time::SystemTime::now()

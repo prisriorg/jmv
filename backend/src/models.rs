@@ -16,6 +16,12 @@ pub struct Product {
     pub price: u32,
     pub mrp: u32,
     pub discount_pct: u32,
+    #[serde(default)]
+    pub sku: String,
+    #[serde(default)]
+    pub stock: i64,
+    #[serde(default)]
+    pub low_stock_threshold: i64,
     pub variants: Vec<ProductVariant>,
 }
 
