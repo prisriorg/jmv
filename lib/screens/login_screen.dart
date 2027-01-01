@@ -71,7 +71,7 @@ class _LoginScreenState extends State<LoginScreen> {
       );
   }
 
-  void _verifyOtp() {
+  Future<void> _verifyOtp() async {
     final otp = _otpCtrl.text.trim();
     if (otp.length != 4) {
       setState(() => _error = 'Enter the 4-digit OTP');
@@ -79,10 +79,19 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     HapticFeedback.mediumImpact();
     final digits = _phoneCtrl.text.trim();
-    ApiService.post('/auth/verify-otp', {'phone': digits, 'otp': otp})
-        .catchError((_) => const <String, dynamic>{});
-    store.loginWithPhone(digits);
-    _enterApp();
+    try {
+      final res = await ApiService.post('/auth/verify-otp', {
+        'phone': digits,
+        'otp': otp,
+      });
+      final token = res['token'] as String? ?? '';
+      if (!mounted) return;
+      store.loginWithPhone(digits, token: token);
+      _enterApp();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _error = 'Invalid OTP or network error. Please retry.');
+    }
   }
 
   @override

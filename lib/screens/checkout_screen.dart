@@ -14,8 +14,10 @@ class CheckoutScreen extends StatefulWidget {
 
 class _CheckoutScreenState extends State<CheckoutScreen> {
   String _payment = 'Cash on Delivery';
+  bool _placing = false;
 
-  void _placeOrder() {
+  Future<void> _placeOrder() async {
+    if (_placing) return;
     final addr = store.defaultAddress;
     if (addr == null) {
       ScaffoldMessenger.of(context)
@@ -39,15 +41,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       return;
     }
 
-    final order = store.placeOrder(
-      paymentMethod: _payment,
-      addressSummary: '${addr.line}, ${addr.city} - ${addr.pincode}',
-    );
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => OrderSuccessScreen(order: order),
-      ),
-    );
+    setState(() => _placing = true);
+    try {
+      final order = await store.placeOrder(
+        paymentMethod: _payment,
+        addressSummary:
+            '${addr.name} • ${addr.phone} • ${addr.line}, ${addr.city} - ${addr.pincode}',
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) => OrderSuccessScreen(order: order),
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            behavior: SnackBarBehavior.floating,
+            backgroundColor: crimson,
+            content: Text('Order could not be placed. Please try again.'),
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _placing = false);
+    }
   }
 
   @override

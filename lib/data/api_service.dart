@@ -7,11 +7,15 @@ const apiBaseUrl = 'https://jmv.devsri.com/api';
 class ApiService {
   const ApiService._();
 
+  static String? authToken;
+
   static Uri _uri(String path, [Map<String, String>? query]) =>
       Uri.parse('$apiBaseUrl$path').replace(queryParameters: query);
 
-  static Map<String, String> get _jsonHeaders => const {
+  static Map<String, String> get _headers => {
     'Content-Type': 'application/json',
+    if (authToken != null && authToken!.isNotEmpty)
+      'Authorization': 'Bearer $authToken',
   };
 
   static Future<List<Map<String, dynamic>>> getList(
@@ -19,7 +23,7 @@ class ApiService {
     Map<String, String>? query,
   }) async {
     final res = await http
-        .get(_uri(path, query))
+        .get(_uri(path, query), headers: _headers)
         .timeout(const Duration(seconds: 8));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('GET $path failed (${res.statusCode})');
@@ -33,7 +37,7 @@ class ApiService {
     Map<String, dynamic> body,
   ) async {
     final res = await http
-        .post(_uri(path), headers: _jsonHeaders, body: jsonEncode(body))
+        .post(_uri(path), headers: _headers, body: jsonEncode(body))
         .timeout(const Duration(seconds: 8));
     if (res.statusCode < 200 || res.statusCode >= 300) {
       throw Exception('POST $path failed (${res.statusCode})');
@@ -43,12 +47,20 @@ class ApiService {
   }
 
   static Future<void> put(String path) async {
-    await http
-        .put(_uri(path), headers: _jsonHeaders)
+    final res = await http
+        .put(_uri(path), headers: _headers)
         .timeout(const Duration(seconds: 8));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('PUT $path failed (${res.statusCode})');
+    }
   }
 
   static Future<void> delete(String path) async {
-    await http.delete(_uri(path)).timeout(const Duration(seconds: 8));
+    final res = await http
+        .delete(_uri(path), headers: _headers)
+        .timeout(const Duration(seconds: 8));
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('DELETE $path failed (${res.statusCode})');
+    }
   }
 }

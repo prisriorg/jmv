@@ -56,7 +56,7 @@ class AddressesScreen extends StatelessWidget {
                   backgroundColor: wine,
                   minimumSize: const Size.fromHeight(48),
                 ),
-                onPressed: () {
+                onPressed: () async {
                   final n = name.text.trim();
                   final ph = phone.text.trim();
                   final ln = line.text.trim();
@@ -78,18 +78,28 @@ class AddressesScreen extends StatelessWidget {
                     );
                     return;
                   }
-                  store.addAddress(
-                    Address(
-                      id: 'addr-${DateTime.now().millisecondsSinceEpoch}',
+                  try {
+                    await store.addAddress(
                       name: n,
                       phone: ph,
                       line: ln,
                       city: ct,
                       pincode: pin,
                       isDefault: true,
-                    ),
-                  );
-                  Navigator.pop(ctx);
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  } catch (_) {
+                    if (!ctx.mounted) return;
+                    ScaffoldMessenger.of(ctx).showSnackBar(
+                      const SnackBar(
+                        behavior: SnackBarBehavior.floating,
+                        backgroundColor: crimson,
+                        content: Text(
+                          'Could not save address. Please try again.',
+                        ),
+                      ),
+                    );
+                  }
                 },
                 child: const Text('Save Address'),
               ),

@@ -218,6 +218,7 @@ class AppNotification {
 class Store extends ChangeNotifier {
   static const _kOnboarding = 'jmv_seen_onboarding';
   static const _kPhone = 'jmv_logged_in_phone';
+  static const _kToken = 'jmv_auth_token';
   static const _kWishlist = 'jmv_wishlist';
   static const _kCart = 'jmv_cart_lines';
 
@@ -230,6 +231,7 @@ class Store extends ChangeNotifier {
 
   String? appliedCoupon;
   String? loggedInPhone;
+  String? authToken;
   bool hasSeenOnboarding = false;
 
   bool get isLoggedIn => loggedInPhone != null;
@@ -263,6 +265,11 @@ class Store extends ChangeNotifier {
       loggedInPhone = (savedPhone != null && savedPhone.isNotEmpty)
           ? savedPhone
           : null;
+      final savedToken = prefs.getString(_kToken);
+      authToken = (savedToken != null && savedToken.isNotEmpty)
+          ? savedToken
+          : null;
+      ApiService.authToken = authToken;
       wishlist
         ..clear()
         ..addAll(prefs.getStringList(_kWishlist) ?? const []);
@@ -291,6 +298,11 @@ class Store extends ChangeNotifier {
         await prefs.setString(_kPhone, loggedInPhone!);
       } else {
         await prefs.remove(_kPhone);
+      }
+      if (authToken != null && authToken!.isNotEmpty) {
+        await prefs.setString(_kToken, authToken!);
+      } else {
+        await prefs.remove(_kToken);
       }
       await prefs.setStringList(_kWishlist, wishlist.toList());
       await prefs.setString(
@@ -423,8 +435,10 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  void loginWithPhone(String digits) {
+  void loginWithPhone(String digits, {String? token}) {
     loggedInPhone = '+91 $digits';
+    authToken = (token != null && token.isNotEmpty) ? token : null;
+    ApiService.authToken = authToken;
     hasSeenOnboarding = true;
     notifyListeners();
     _persistState();
@@ -433,6 +447,8 @@ class Store extends ChangeNotifier {
 
   void logout() {
     loggedInPhone = null;
+    authToken = null;
+    ApiService.authToken = null;
     orders.clear();
     addresses.clear();
     cartLines.clear();
@@ -451,6 +467,8 @@ class Store extends ChangeNotifier {
       } catch (_) {}
     }
     loggedInPhone = null;
+    authToken = null;
+    ApiService.authToken = null;
     orders.clear();
     addresses.clear();
     wishlist.clear();
@@ -556,24 +574,39 @@ class Store extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addAddress(Address address) {
-    if (address.isDefault || addresses.isEmpty) {
+  Future<Address> addAddress({
+    required String name,
+    required String phone,
+    required String line,
+    required String city,
+    required String pincode,
+    bool isDefault = true,
+  }) async {
+    final res = await ApiService.post('/addresses', {
+      'name': name,
+      'phone': phone,
+      'line': line,
+      'city': city,
+      'pincode': pincode,
+      'is_default': isDefault,
+    });
+    final saved = Address(
+      id: res['id'] as String,
+      name: res['name'] as String? ?? name,
+      phone: res['phone'] as String? ?? phone,
+      line: res['line'] as String? ?? line,
+      city: res['city'] as String? ?? city,
+      pincode: res['pincode'] as String? ?? pincode,
+      isDefault: res['is_default'] as bool? ?? isDefault,
+    );
+    if (saved.isDefault || addresses.isEmpty) {
       for (var i = 0; i < addresses.length; i++) {
         addresses[i] = addresses[i].copyWith(isDefault: false);
       }
     }
-    addresses.add(
-      address.copyWith(isDefault: address.isDefault || addresses.isEmpty),
-    );
+    addresses.add(saved);
     notifyListeners();
-    ApiService.post('/addresses', {
-      'name': address.name,
-      'phone': address.phone,
-      'line': address.line,
-      'city': address.city,
-      'pincode': address.pincode,
-      'is_default': address.isDefault,
-    }).catchError((_) => const <String, dynamic>{});
+    return saved;
   }
 
   void setDefaultAddress(String id) {
@@ -593,49 +626,65 @@ class Store extends ChangeNotifier {
     ApiService.delete('/addresses/$id').catchError((_) {});
   }
 
-  OrderRecord placeOrder({
+  Future<OrderRecord> placeOrder({
     required String paymentMethod,
     required String addressSummary,
-  }) {
-    final orderedItems = <OrderItem>[];
+  }) async {
+    final reqItems = <Map<String, dynamic>>[];
     for (final line in cartLines.values) {
       final p = findProduct(line.productId);
       if (p == null) continue;
-      orderedItems.add(
-        OrderItem(
-          product: p,
-          qty: line.qty,
-          size: line.size,
-          color: line.color,
-        ),
-      );
+      reqItems.add({
+        'product_id': p.id,
+        'qty': line.qty,
+        'size': line.size,
+        'color': line.color,
+      });
+    }
+    if (reqItems.isEmpty) {
+      throw Exception('Your cart is empty');
     }
 
-    final order = OrderRecord(
-      id: 'JMV${1001 + orders.length}',
-      dateLabel: 'Today',
-      items: orderedItems,
-      itemCount: cartCount,
-      subtotal: subtotal,
-      discount: discountAmount,
-      deliveryFee: deliveryFee,
-      total: total,
-      paymentMethod: paymentMethod,
-      addressSummary: addressSummary,
-      status: 'Confirmed',
-      stepIndex: 0,
-    );
-    final reqItems = orderedItems
+    final res = await ApiService.post('/orders', {
+      'items': reqItems,
+      'payment_method': paymentMethod,
+      'address_summary': addressSummary,
+      if (appliedCoupon != null) 'coupon_code': appliedCoupon,
+    });
+
+    final items = ((res['items'] as List<dynamic>?) ?? const [])
+        .cast<Map<String, dynamic>>()
         .map(
-          (it) => {
-            'product_id': it.product.id,
-            'qty': it.qty,
-            'size': it.size,
-            'color': it.color,
-          },
+          (it) => OrderItem(
+            product: Product(
+              it['product_id'] as String,
+              it['name'] as String,
+              '',
+              it['image'] as String,
+              (it['price'] as num).toInt(),
+              (it['price'] as num).toInt(),
+            ),
+            qty: (it['qty'] as num).toInt(),
+            size: it['size'] as String? ?? 'Free Size',
+            color: it['color'] as String? ?? 'Standard',
+          ),
         )
         .toList();
-    final coupon = appliedCoupon;
+
+    final order = OrderRecord(
+      id: res['id'] as String,
+      dateLabel: res['date_label'] as String? ?? 'Today',
+      items: items,
+      itemCount: (res['item_count'] as num).toInt(),
+      subtotal: (res['subtotal'] as num).toInt(),
+      discount: (res['discount'] as num).toInt(),
+      deliveryFee: (res['delivery_fee'] as num).toInt(),
+      total: (res['total'] as num).toInt(),
+      paymentMethod: res['payment_method'] as String? ?? paymentMethod,
+      addressSummary: res['address_summary'] as String? ?? addressSummary,
+      status: res['status'] as String? ?? 'Confirmed',
+      stepIndex: (res['step_index'] as num?)?.toInt() ?? 0,
+    );
 
     orders.insert(0, order);
     notifications.insert(
@@ -643,21 +692,14 @@ class Store extends ChangeNotifier {
       AppNotification(
         id: 'n-order-${order.id}',
         title: 'Order Confirmed (${order.id})',
-        body: '${order.itemCount} item(s) • ₹${order.total} via $paymentMethod.',
+        body: '${order.itemCount} item(s) • ₹${order.total} via ${order.paymentMethod}.',
         time: 'Just now',
       ),
     );
     cartLines.clear();
     appliedCoupon = null;
     notifyListeners();
-    _persistState();
-
-    ApiService.post('/orders', {
-      'items': reqItems,
-      'payment_method': paymentMethod,
-      'address_summary': addressSummary,
-      if (coupon != null) 'coupon_code': coupon,
-    }).catchError((_) => const <String, dynamic>{});
+    await _persistState();
 
     return order;
   }
