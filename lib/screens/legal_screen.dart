@@ -35,7 +35,7 @@ class LegalScreen extends StatelessWidget {
       ),
       (
         'Contact',
-        'For privacy inquiries, contact Jai Maa Vaishno Garments through Help & Support in the app.',
+        'For privacy inquiries, contact Jai Maa Vaishno Garments & Shumitra Saree Ghar through Help & Support in the app.',
       ),
     ],
     LegalDocType.terms => const [

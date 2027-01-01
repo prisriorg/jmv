@@ -1,6 +1,6 @@
 <div align="center">
   <img src="assets/images/jmv_logo.png" alt="JMV Logo" width="220" />
-  <h1>JMV — Jai Maa Vaishno Garments</h1>
+  <h1>JMV — Jai Maa Vaishno Garments &amp; Shumitra Saree Ghar</h1>
   <p><strong>Luxury Indian Ethnic Fashion E-Commerce App + Rust Backend + Mobile-Friendly Admin Panel</strong></p>
 
   <p>

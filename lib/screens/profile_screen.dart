@@ -41,8 +41,9 @@ class ProfileScreen extends StatelessWidget {
                     Text(
                       store.isLoggedIn
                           ? store.loggedInPhone!
-                          : 'Jai Maa Vaishno Garments',
-                      style: serif(18, color: lightGold),
+                          : 'Jai Maa Vaishno Garments\n& Shumitra Saree Ghar',
+                      textAlign: TextAlign.center,
+                      style: serif(16, color: lightGold),
                     ),
                     const SizedBox(height: 10),
                     if (store.isLoggedIn)

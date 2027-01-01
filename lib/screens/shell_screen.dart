@@ -89,8 +89,8 @@ class _ShellState extends State<Shell> {
                 Text('JMV', style: serif(28, color: gold, weight: 700)),
                 const SizedBox(height: 2),
                 Text(
-                  'Jai Maa Vaishno Garments',
-                  style: serif(14, color: lightGold, weight: 500),
+                  'Jai Maa Vaishno Garments\n& Shumitra Saree Ghar',
+                  style: serif(13, color: lightGold, weight: 500),
                 ),
               ],
             ),
