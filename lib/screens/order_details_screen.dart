@@ -292,6 +292,8 @@ class OrderDetailsScreen extends StatelessWidget {
                         '-₹${order.discount}',
                         color: Colors.green.shade700,
                       ),
+                    if (order.gstAmount > 0)
+                      _row('GST', '₹${order.gstAmount}'),
                     _row(
                       'Delivery',
                       order.deliveryFee == 0 ? 'FREE' : '₹${order.deliveryFee}',

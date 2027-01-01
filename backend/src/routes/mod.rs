@@ -14,12 +14,15 @@ pub mod inventory;
 pub mod media;
 pub mod notifications;
 pub mod orders;
+pub mod settings;
 pub mod upload;
 
 pub fn api_router() -> Router<AppState> {
     Router::new()
         .route("/health", get(health::health))
         .route("/media/config", get(media::media_config))
+        .route("/settings", get(settings::get_settings))
+        .route("/admin/settings", put(settings::update_settings))
         .route("/coupons", get(admin::list_coupons))
         .route("/admin/login", post(admin::login))
         .route("/admin/logout", post(admin::logout))

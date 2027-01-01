@@ -67,11 +67,23 @@ pub struct OrderRecord {
     pub subtotal: u32,
     pub discount: u32,
     pub delivery_fee: u32,
+    #[serde(default)]
+    pub gst_amount: u32,
     pub total: u32,
     pub payment_method: String,
     pub address_summary: String,
     pub status: String,
     pub step_index: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StoreSettingsDto {
+    pub delivery_type: String,
+    pub delivery_value: u32,
+    pub free_delivery_above: u32,
+    pub gst_enabled: bool,
+    pub gst_type: String,
+    pub gst_value: u32,
 }
 
 #[derive(Debug, Clone, Deserialize)]

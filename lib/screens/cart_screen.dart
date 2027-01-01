@@ -90,7 +90,8 @@ class _CartScreenState extends State<CartScreen> {
                 child: ListView(
                   padding: const EdgeInsets.all(14),
                   children: [
-                    if (store.subtotal < 999)
+                    if (store.freeDeliveryAbove > 0 &&
+                        store.subtotal < store.freeDeliveryAbove)
                       Container(
                         margin: const EdgeInsets.only(bottom: 10),
                         padding: const EdgeInsets.all(10),
@@ -109,7 +110,7 @@ class _CartScreenState extends State<CartScreen> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Add ₹${999 - store.subtotal} more for FREE delivery',
+                                'Add ₹${store.freeDeliveryAbove - store.subtotal} more for FREE delivery',
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -280,6 +281,13 @@ class _CartScreenState extends State<CartScreen> {
                               'Coupon (${store.appliedCoupon})',
                               '-₹${store.discountAmount}',
                               color: Colors.green.shade700,
+                            ),
+                          if (store.gstAmount > 0)
+                            _billRow(
+                              store.settings.gstType == 'percent'
+                                  ? 'GST (${store.settings.gstValue}%)'
+                                  : 'GST',
+                              '₹${store.gstAmount}',
                             ),
                           _billRow(
                             'Delivery',

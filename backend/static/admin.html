@@ -427,6 +427,7 @@
       <button class="nav-btn" data-view="transactions"><span class="nav-ico"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span> Transactions</button>
       <button class="nav-btn" data-view="coupons"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg></span> Coupons</button>
       <button class="nav-btn" data-view="notifications"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span> Notifications</button>
+      <button class="nav-btn" data-view="settings"><span class="nav-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Store Settings</button>
     </div>
 
     <div class="sidebar-footer">
@@ -736,6 +737,63 @@
         </div>
       </div>
     </section>
+    <!-- STORE SETTINGS (Delivery & GST) -->
+    <section id="view-settings" class="view">
+      <div class="product-form-grid">
+        <div class="card">
+          <div class="card-head"><span>Delivery &amp; GST Charges</span></div>
+          <div class="form-price-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field">
+              <label>Delivery Charge Type</label>
+              <select class="input" id="set-del-type" onchange="updateSettingsPreview()">
+                <option value="fixed">Fixed Amount (₹)</option>
+                <option value="percent">Percentage (%)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Delivery Value</label>
+              <input class="input" id="set-del-val" type="number" min="0" value="79" oninput="updateSettingsPreview()" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Free Delivery Above (₹) — set 0 to disable</label>
+            <input class="input" id="set-free-above" type="number" min="0" value="999" oninput="updateSettingsPreview()" />
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;" />
+          <div class="field">
+            <label style="display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--text);">
+              <input type="checkbox" id="set-gst-enabled" onchange="updateSettingsPreview()" />
+              <span>Enable GST / Tax on Orders</span>
+            </label>
+          </div>
+          <div class="form-price-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+            <div class="field">
+              <label>GST Type</label>
+              <select class="input" id="set-gst-type" onchange="updateSettingsPreview()">
+                <option value="percent">Percentage (%)</option>
+                <option value="fixed">Fixed Amount (₹)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>GST Value</label>
+              <input class="input" id="set-gst-val" type="number" min="0" value="5" oninput="updateSettingsPreview()" />
+            </div>
+          </div>
+          <div style="display:flex;justify-content:flex-end;margin-top:16px;border-top:1px solid var(--border);padding-top:14px;">
+            <button class="btn-primary" onclick="saveStoreSettings()">Save Store Settings</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Live Order Preview</span></div>
+          <div class="field">
+            <label>Sample Subtotal (₹)</label>
+            <input class="input" id="set-sample-sub" type="number" min="0" value="800" oninput="updateSettingsPreview()" />
+          </div>
+          <div id="set-preview-box" style="background:#FAF5F6;border:1px solid var(--border);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- FULL-PAGE: ADD / EDIT PRODUCT -->
     <section id="view-product-form" class="view">
       <div class="toolbar" style="margin-bottom:16px;">
@@ -802,7 +860,7 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const state = { stats:{}, invSummary:{}, invLogs:[], categories:[], categoryDetails:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly', page: { products: 1, orders: 1, inventory: 1, customers: 1, tx: 1 }, perPage: 8 };
+const state = { stats:{}, invSummary:{}, invLogs:[], storeSettings:{}, categories:[], categoryDetails:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly', page: { products: 1, orders: 1, inventory: 1, customers: 1, tx: 1 }, perPage: 8 };
 const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const titles = {
@@ -818,6 +876,7 @@ const titles = {
   transactions:['Transactions','Complete payment ledger with CSV export.'],
   coupons:['Coupons & Discounts','Manage active promotional codes.'],
   notifications:['Notifications','Send store updates and offers to customers.'],
+  settings:['Store Settings','Configure fixed or percentage delivery charges and GST.'],
   'product-form':['Product Editor','Create or update product details, pricing, images, and color variants.'],
   'order-detail':['Order Details','Review items, customer address, payment, and delivery status.'],
 };
@@ -913,10 +972,11 @@ async function doAdminLogout() {
 async function loadAll() {
   if (!getToken()) return showLogin();
   try {
-    const [stats, invSummary, invLogs, categories, categoryDetails, products, orders, addresses, notifications, coupons] = await Promise.all([
+    const [stats, invSummary, invLogs, storeSettings, categories, categoryDetails, products, orders, addresses, notifications, coupons] = await Promise.all([
       authFetch('/api/admin/stats').then(r => r.json()),
       authFetch('/api/admin/inventory/summary').then(r => r.json()).catch(() => ({})),
       authFetch('/api/admin/inventory/logs').then(r => r.json()).catch(() => []),
+      fetch('/api/settings').then(r => r.json()).catch(() => ({})),
       fetch('/api/categories').then(r => r.json()),
       fetch('/api/categories/details').then(r => r.json()).catch(() => []),
       fetch('/api/products').then(r => r.json()),
@@ -926,7 +986,7 @@ async function loadAll() {
       fetch('/api/coupons').then(r => r.json()),
     ]);
     hideLogin();
-    Object.assign(state, { stats, invSummary, invLogs: Array.isArray(invLogs) ? invLogs : [], categories, categoryDetails: Array.isArray(categoryDetails) ? categoryDetails : [], products, orders, addresses, notifications, coupons });
+    Object.assign(state, { stats, invSummary, invLogs: Array.isArray(invLogs) ? invLogs : [], storeSettings: storeSettings || {}, categories, categoryDetails: Array.isArray(categoryDetails) ? categoryDetails : [], products, orders, addresses, notifications, coupons });
     syncCategorySelects();
     renderAll();
   } catch (_) {}
@@ -969,6 +1029,73 @@ function renderAll() {
   renderTransactions();
   renderCoupons();
   renderNotifications();
+  renderStoreSettings();
+}
+
+function renderStoreSettings() {
+  const s = state.storeSettings || {};
+  const delType = document.getElementById('set-del-type');
+  if (!delType) return;
+  delType.value = s.delivery_type || 'fixed';
+  document.getElementById('set-del-val').value = s.delivery_value ?? 79;
+  document.getElementById('set-free-above').value = s.free_delivery_above ?? 999;
+  document.getElementById('set-gst-enabled').checked = !!s.gst_enabled;
+  document.getElementById('set-gst-type').value = s.gst_type || 'percent';
+  document.getElementById('set-gst-val').value = s.gst_value ?? 5;
+  updateSettingsPreview();
+}
+
+function updateSettingsPreview() {
+  const box = document.getElementById('set-preview-box');
+  if (!box) return;
+  const sub = Math.max(0, Number(document.getElementById('set-sample-sub').value || 0));
+  const delType = document.getElementById('set-del-type').value;
+  const delVal = Math.max(0, Number(document.getElementById('set-del-val').value || 0));
+  const freeAbove = Math.max(0, Number(document.getElementById('set-free-above').value || 0));
+  const gstOn = document.getElementById('set-gst-enabled').checked;
+  const gstType = document.getElementById('set-gst-type').value;
+  const gstVal = Math.max(0, Number(document.getElementById('set-gst-val').value || 0));
+
+  const delivery = (sub === 0 || (freeAbove > 0 && sub >= freeAbove))
+    ? 0
+    : (delType === 'percent' ? Math.round((sub * delVal) / 100) : delVal);
+  const gst = (!gstOn || sub === 0)
+    ? 0
+    : (gstType === 'percent' ? Math.round((sub * gstVal) / 100) : gstVal);
+  const total = sub + delivery + gst;
+
+  box.innerHTML = `
+    <div style="display:flex;justify-content:space-between;"><span>Subtotal</span><strong>${fmt(sub)}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>Delivery</span><strong>${delivery === 0 ? 'FREE' : fmt(delivery)}</strong></div>
+    <div style="display:flex;justify-content:space-between;"><span>GST</span><strong>${gstOn ? fmt(gst) : 'OFF'}</strong></div>
+    <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;font-size:15px;color:var(--wine);"><strong>Final Total</strong><strong>${fmt(total)}</strong></div>`;
+}
+
+async function saveStoreSettings() {
+  const payload = {
+    delivery_type: document.getElementById('set-del-type').value,
+    delivery_value: Math.max(0, Number(document.getElementById('set-del-val').value || 0)),
+    free_delivery_above: Math.max(0, Number(document.getElementById('set-free-above').value || 0)),
+    gst_enabled: document.getElementById('set-gst-enabled').checked,
+    gst_type: document.getElementById('set-gst-type').value,
+    gst_value: Math.max(0, Number(document.getElementById('set-gst-val').value || 0)),
+  };
+  try {
+    const res = await authFetch('/api/admin/settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || 'Could not save settings');
+    }
+    state.storeSettings = await res.json();
+    toast('Store settings saved!');
+    updateSettingsPreview();
+  } catch (e) {
+    toast(e.message || 'Save failed');
+  }
 }
 
 function renderChart() {

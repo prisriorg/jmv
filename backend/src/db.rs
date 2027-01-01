@@ -107,6 +107,16 @@ CREATE TABLE IF NOT EXISTS order_seq (
     next_val INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS store_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    delivery_type TEXT NOT NULL DEFAULT 'fixed',
+    delivery_value INTEGER NOT NULL DEFAULT 79,
+    free_delivery_above INTEGER NOT NULL DEFAULT 999,
+    gst_enabled INTEGER NOT NULL DEFAULT 0,
+    gst_type TEXT NOT NULL DEFAULT 'percent',
+    gst_value INTEGER NOT NULL DEFAULT 5
+);
+
 CREATE TABLE IF NOT EXISTS inventory_logs (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     product_id TEXT NOT NULL,
@@ -144,9 +154,17 @@ pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
         "ALTER TABLE orders ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE addresses ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE notifications ADD COLUMN user_id TEXT NOT NULL DEFAULT ''",
+        "ALTER TABLE orders ADD COLUMN gst_amount INTEGER NOT NULL DEFAULT 0",
     ] {
         let _ = sqlx::query(alter).execute(&pool).await;
     }
+
+    let _ = sqlx::query(
+        "INSERT OR IGNORE INTO store_settings (id, delivery_type, delivery_value, free_delivery_above, gst_enabled, gst_type, gst_value)
+         VALUES (1, 'fixed', 79, 999, 0, 'percent', 5)",
+    )
+    .execute(&pool)
+    .await;
 
     // Initialize monotonic order sequence safely without resetting existing data
     let existing_seq: Option<(i64,)> =

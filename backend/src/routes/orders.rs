@@ -47,6 +47,7 @@ async fn hydrate_orders(
         i64,
         i64,
         i64,
+        i64,
         String,
         String,
         String,
@@ -61,6 +62,7 @@ async fn hydrate_orders(
         subtotal,
         discount,
         delivery_fee,
+        gst_amount,
         total,
         payment_method,
         address_summary,
@@ -77,6 +79,7 @@ async fn hydrate_orders(
             subtotal: subtotal as u32,
             discount: discount as u32,
             delivery_fee: delivery_fee as u32,
+            gst_amount: gst_amount as u32,
             total: total as u32,
             payment_method,
             address_summary,
@@ -89,7 +92,7 @@ async fn hydrate_orders(
 
 pub async fn fetch_all_orders(state: &AppState) -> Result<Vec<OrderRecord>, sqlx::Error> {
     let rows = sqlx::query_as(
-        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, total,
+        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, gst_amount, total,
                 payment_method, address_summary, status, step_index
          FROM orders ORDER BY rowid DESC",
     )
@@ -105,7 +108,7 @@ pub async fn list_orders(
     let user_id = require_user(&state, &headers).await?;
 
     let rows = sqlx::query_as(
-        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, total,
+        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, gst_amount, total,
                 payment_method, address_summary, status, step_index
          FROM orders WHERE user_id = ? ORDER BY rowid DESC",
     )
@@ -143,12 +146,13 @@ async fn fetch_user_order(
         i64,
         i64,
         i64,
+        i64,
         String,
         String,
         String,
         i64,
     )> = sqlx::query_as(
-        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, total,
+        "SELECT id, date_label, item_count, subtotal, discount, delivery_fee, gst_amount, total,
                 payment_method, address_summary, status, step_index
          FROM orders WHERE id = ? AND user_id = ?",
     )
@@ -170,6 +174,7 @@ async fn fetch_user_order(
         subtotal,
         discount,
         delivery_fee,
+        gst_amount,
         total,
         payment_method,
         address_summary,
@@ -198,6 +203,7 @@ async fn fetch_user_order(
         subtotal: subtotal as u32,
         discount: discount as u32,
         delivery_fee: delivery_fee as u32,
+        gst_amount: gst_amount as u32,
         total: total as u32,
         payment_method,
         address_summary,
@@ -394,11 +400,21 @@ pub async fn create_order(
         _ => 0,
     };
 
-    let delivery_fee: u32 = if subtotal >= 999 { 0 } else { 79 };
+    let store_settings = crate::routes::settings::load_settings_tx(&mut tx)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Failed to load store settings" })),
+            )
+        })?;
+    let (delivery_fee, gst_amount) =
+        crate::routes::settings::compute_charges(subtotal, discount, &store_settings);
     let total = subtotal
         .checked_sub(discount)
         .unwrap_or(0)
-        .checked_add(delivery_fee)
+        .checked_add(gst_amount)
+        .and_then(|v| v.checked_add(delivery_fee))
         .ok_or_else(|| {
             (
                 StatusCode::BAD_REQUEST,
@@ -414,9 +430,9 @@ pub async fn create_order(
     })?;
 
     sqlx::query(
-        "INSERT INTO orders (id, user_id, date_label, item_count, subtotal, discount, delivery_fee, total,
+        "INSERT INTO orders (id, user_id, date_label, item_count, subtotal, discount, delivery_fee, gst_amount, total,
                              payment_method, address_summary, status, step_index)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', 0)",
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Confirmed', 0)",
     )
     .bind(&id)
     .bind(&user_id)
@@ -425,6 +441,7 @@ pub async fn create_order(
     .bind(subtotal as i64)
     .bind(discount as i64)
     .bind(delivery_fee as i64)
+    .bind(gst_amount as i64)
     .bind(total as i64)
     .bind(PAYMENT_COD)
     .bind(payload.address_summary.trim())
@@ -541,6 +558,7 @@ pub async fn create_order(
             subtotal,
             discount,
             delivery_fee,
+            gst_amount,
             total,
             payment_method: PAYMENT_COD.to_string(),
             address_summary: payload.address_summary.trim().to_string(),

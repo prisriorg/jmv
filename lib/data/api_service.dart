@@ -25,6 +25,20 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> getMap(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    final res = await http
+        .get(_uri(path, query), headers: _headers)
+        .timeout(const Duration(seconds: 8));
+    _checkUnauthorized(path, res.statusCode);
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('GET $path failed (${res.statusCode})');
+    }
+    return jsonDecode(res.body) as Map<String, dynamic>;
+  }
+
   static Future<List<Map<String, dynamic>>> getList(
     String path, {
     Map<String, String>? query,

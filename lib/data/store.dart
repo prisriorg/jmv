@@ -167,6 +167,7 @@ class OrderRecord {
     required this.subtotal,
     required this.discount,
     required this.deliveryFee,
+    this.gstAmount = 0,
     required this.total,
     required this.paymentMethod,
     required this.addressSummary,
@@ -176,7 +177,7 @@ class OrderRecord {
 
   final String id, dateLabel, paymentMethod, addressSummary, status;
   final List<OrderItem> items;
-  final int itemCount, subtotal, discount, deliveryFee, total, stepIndex;
+  final int itemCount, subtotal, discount, deliveryFee, gstAmount, total, stepIndex;
 
   OrderRecord copyWith({String? status, int? stepIndex}) => OrderRecord(
     id: id,
@@ -186,12 +187,40 @@ class OrderRecord {
     subtotal: subtotal,
     discount: discount,
     deliveryFee: deliveryFee,
+    gstAmount: gstAmount,
     total: total,
     paymentMethod: paymentMethod,
     addressSummary: addressSummary,
     status: status ?? this.status,
     stepIndex: stepIndex ?? this.stepIndex,
   );
+}
+
+class StoreSettings {
+  const StoreSettings({
+    this.deliveryType = 'fixed',
+    this.deliveryValue = 79,
+    this.freeDeliveryAbove = 999,
+    this.gstEnabled = false,
+    this.gstType = 'percent',
+    this.gstValue = 5,
+  });
+
+  factory StoreSettings.fromJson(Map<String, dynamic> j) => StoreSettings(
+    deliveryType: j['delivery_type'] as String? ?? 'fixed',
+    deliveryValue: (j['delivery_value'] as num?)?.toInt() ?? 79,
+    freeDeliveryAbove: (j['free_delivery_above'] as num?)?.toInt() ?? 999,
+    gstEnabled: j['gst_enabled'] as bool? ?? false,
+    gstType: j['gst_type'] as String? ?? 'percent',
+    gstValue: (j['gst_value'] as num?)?.toInt() ?? 5,
+  );
+
+  final String deliveryType;
+  final int deliveryValue;
+  final int freeDeliveryAbove;
+  final bool gstEnabled;
+  final String gstType;
+  final int gstValue;
 }
 
 class AppNotification {
@@ -228,6 +257,7 @@ class Store extends ChangeNotifier {
   final List<OrderRecord> orders = [];
   final List<AppNotification> notifications = [];
   Map<String, ({int pct, int minOrder})> _coupons = {};
+  StoreSettings settings = const StoreSettings();
 
   String? appliedCoupon;
   String? loggedInPhone;
@@ -350,6 +380,9 @@ class Store extends ChangeNotifier {
           categories = liveCats.map((c) => c.name).toList();
         }
       }).catchError((_) {}),
+      ApiService.getMap('/settings').then((j) {
+        settings = StoreSettings.fromJson(j);
+      }).catchError((_) {}),
       ApiService.getList('/coupons').then((rows) {
         final liveCoupons = <String, ({int pct, int minOrder})>{};
         for (final c in rows) {
@@ -428,6 +461,7 @@ class Store extends ChangeNotifier {
                   subtotal: (j['subtotal'] as num).toInt(),
                   discount: (j['discount'] as num).toInt(),
                   deliveryFee: (j['delivery_fee'] as num).toInt(),
+                  gstAmount: (j['gst_amount'] as num?)?.toInt() ?? 0,
                   total: (j['total'] as num).toInt(),
                   paymentMethod: j['payment_method'] as String? ?? '',
                   addressSummary: j['address_summary'] as String? ?? '',
@@ -514,9 +548,31 @@ class Store extends ChangeNotifier {
     return (subtotal * c.pct / 100).round();
   }
 
-  int get deliveryFee => subtotal == 0 || subtotal >= 999 ? 0 : 79;
+  int get freeDeliveryAbove => settings.freeDeliveryAbove;
 
-  int get total => (subtotal - discountAmount + deliveryFee).clamp(0, 9999999);
+  int get deliveryFee {
+    if (subtotal == 0 ||
+        (settings.freeDeliveryAbove > 0 &&
+            subtotal >= settings.freeDeliveryAbove)) {
+      return 0;
+    }
+    if (settings.deliveryType == 'percent') {
+      return ((subtotal * settings.deliveryValue + 50) ~/ 100);
+    }
+    return settings.deliveryValue;
+  }
+
+  int get gstAmount {
+    final taxable = (subtotal - discountAmount).clamp(0, 9999999);
+    if (!settings.gstEnabled || taxable == 0) return 0;
+    if (settings.gstType == 'percent') {
+      return ((taxable * settings.gstValue + 50) ~/ 100);
+    }
+    return settings.gstValue;
+  }
+
+  int get total =>
+      (subtotal - discountAmount + gstAmount + deliveryFee).clamp(0, 9999999);
 
   int get unreadCount => notifications.where((n) => !n.isRead).length;
 
@@ -705,6 +761,7 @@ class Store extends ChangeNotifier {
       subtotal: (res['subtotal'] as num).toInt(),
       discount: (res['discount'] as num).toInt(),
       deliveryFee: (res['delivery_fee'] as num).toInt(),
+      gstAmount: (res['gst_amount'] as num?)?.toInt() ?? 0,
       total: (res['total'] as num).toInt(),
       paymentMethod: res['payment_method'] as String? ?? paymentMethod,
       addressSummary: res['address_summary'] as String? ?? addressSummary,
