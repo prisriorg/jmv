@@ -1,0 +1,205 @@
+use sqlx::{sqlite::SqlitePoolOptions, SqlitePool};
+
+use crate::seed;
+
+const SCHEMA_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS categories (
+    name TEXT PRIMARY KEY,
+    sort_order INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    category TEXT NOT NULL,
+    image TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    mrp INTEGER NOT NULL,
+    discount_pct INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS product_variants (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    color_hex TEXT NOT NULL,
+    image TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS addresses (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    phone TEXT NOT NULL,
+    line TEXT NOT NULL,
+    city TEXT NOT NULL,
+    pincode TEXT NOT NULL,
+    is_default INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS orders (
+    id TEXT PRIMARY KEY,
+    date_label TEXT NOT NULL,
+    item_count INTEGER NOT NULL,
+    subtotal INTEGER NOT NULL,
+    discount INTEGER NOT NULL,
+    delivery_fee INTEGER NOT NULL,
+    total INTEGER NOT NULL,
+    payment_method TEXT NOT NULL,
+    address_summary TEXT NOT NULL,
+    status TEXT NOT NULL,
+    step_index INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+    product_id TEXT NOT NULL,
+    name TEXT NOT NULL,
+    image TEXT NOT NULL,
+    price INTEGER NOT NULL,
+    qty INTEGER NOT NULL,
+    size TEXT NOT NULL,
+    color TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    time TEXT NOT NULL,
+    is_read INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS otp_codes (
+    phone TEXT PRIMARY KEY,
+    code TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS coupons (
+    code TEXT PRIMARY KEY,
+    discount_pct INTEGER NOT NULL,
+    min_order INTEGER NOT NULL DEFAULT 0,
+    is_active INTEGER NOT NULL DEFAULT 1
+);
+"#;
+
+pub async fn init_db(database_url: &str) -> Result<SqlitePool, sqlx::Error> {
+    let pool = SqlitePoolOptions::new()
+        .max_connections(5)
+        .connect(database_url)
+        .await?;
+
+    sqlx::query("PRAGMA foreign_keys = ON;")
+        .execute(&pool)
+        .await?;
+
+    for stmt in SCHEMA_SQL.split(';').map(str::trim).filter(|s| !s.is_empty()) {
+        sqlx::query(stmt).execute(&pool).await?;
+    }
+
+    seed_if_empty(&pool).await?;
+    Ok(pool)
+}
+
+async fn seed_if_empty(pool: &SqlitePool) -> Result<(), sqlx::Error> {
+    let (cat_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM categories")
+        .fetch_one(pool)
+        .await?;
+    if cat_count == 0 {
+        for (i, cat) in seed::categories().into_iter().enumerate() {
+            sqlx::query("INSERT INTO categories (name, sort_order) VALUES (?, ?)")
+                .bind(cat)
+                .bind(i as i64)
+                .execute(pool)
+                .await?;
+        }
+    }
+
+    let (prod_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM products")
+        .fetch_one(pool)
+        .await?;
+    if prod_count == 0 {
+        for p in seed::products() {
+            sqlx::query(
+                "INSERT INTO products (id, name, category, image, price, mrp, discount_pct)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(&p.id)
+            .bind(&p.name)
+            .bind(&p.category)
+            .bind(&p.image)
+            .bind(p.price as i64)
+            .bind(p.mrp as i64)
+            .bind(p.discount_pct as i64)
+            .execute(pool)
+            .await?;
+
+            for v in p.variants {
+                sqlx::query(
+                    "INSERT INTO product_variants (product_id, name, color_hex, image)
+                     VALUES (?, ?, ?, ?)",
+                )
+                .bind(&p.id)
+                .bind(v.name)
+                .bind(v.color_hex)
+                .bind(v.image)
+                .execute(pool)
+                .await?;
+            }
+        }
+    }
+
+    let (addr_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM addresses")
+        .fetch_one(pool)
+        .await?;
+    if addr_count == 0 {
+        for a in seed::addresses() {
+            sqlx::query(
+                "INSERT INTO addresses (id, name, phone, line, city, pincode, is_default)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+            .bind(a.id)
+            .bind(a.name)
+            .bind(a.phone)
+            .bind(a.line)
+            .bind(a.city)
+            .bind(a.pincode)
+            .bind(if a.is_default { 1_i64 } else { 0_i64 })
+            .execute(pool)
+            .await?;
+        }
+    }
+
+    let (notif_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM notifications")
+        .fetch_one(pool)
+        .await?;
+    if notif_count == 0 {
+        for n in seed::notifications() {
+            sqlx::query(
+                "INSERT INTO notifications (id, title, body, time, is_read)
+                 VALUES (?, ?, ?, ?, ?)",
+            )
+            .bind(n.id)
+            .bind(n.title)
+            .bind(n.body)
+            .bind(n.time)
+            .bind(if n.is_read { 1_i64 } else { 0_i64 })
+            .execute(pool)
+            .await?;
+        }
+    }
+
+    let (coupon_count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM coupons")
+        .fetch_one(pool)
+        .await?;
+    if coupon_count == 0 {
+        sqlx::query(
+            "INSERT INTO coupons (code, discount_pct, min_order, is_active)
+             VALUES ('JMV10', 10, 0, 1)",
+        )
+        .execute(pool)
+        .await?;
+    }
+
+    Ok(())
+}

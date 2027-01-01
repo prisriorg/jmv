@@ -1,0 +1,37 @@
+name: jai_maa_vaishno_garments_app
+description: JMV fashion store
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  flutter:
+    sdk: flutter
+  http: ^1.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_launcher_icons: ^0.14.1
+  flutter_lints: ^6.0.0
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  image_path: assets/images/app_icon.jpg
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+  fonts:
+    - family: Playfair
+      fonts:
+        - asset: assets/fonts/Playfair.ttf
+    - family: Dancing
+      fonts:
+        - asset: assets/fonts/Dancing.ttf
+

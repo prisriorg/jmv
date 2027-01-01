@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JMV Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --wine: #8C1633;
+    --wine-dark: #6B0A1E;
+    --blush-bg: #F3D9DC;
+    --canvas: #FAF7F6;
+    --card: #FFFFFF;
+    --border: #EFE6E7;
+    --text: #1F1718;
+    --muted: #7C6E70;
+    --mint-bg: #DDF5EB;
+    --mint-text: #137A54;
+    --peach-bg: #FFF3E0;
+    --rose-bg: #FDEAEA;
+    --rose-bar: #F4D2D4;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--blush-bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .shell {
+    max-width: 1420px;
+    margin: 0 auto;
+    background: var(--canvas);
+    border-radius: 24px;
+    display: grid;
+    grid-template-columns: 238px 1fr;
+    min-height: calc(100vh - 32px);
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(107, 10, 30, 0.12);
+  }
+  aside {
+    background: #FFFFFF;
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .brand { padding: 0 10px 6px; }
+  .brand-title { font-size: 21px; font-weight: 800; letter-spacing: 0.6px; color: var(--wine); line-height: 1; }
+  .brand-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
+  .nav-group-label {
+    font-size: 11px; font-weight: 600; color: #9A8D8F;
+    padding: 0 12px; margin-bottom: 5px; letter-spacing: 0.3px;
+  }
+  .nav-btn {
+    width: 100%; border: none; background: transparent; color: #463A3C;
+    padding: 9px 12px; border-radius: 12px; display: flex; align-items: center;
+    gap: 10px; font-size: 13.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s ease; text-align: left;
+  }
+  .nav-btn:hover { background: #F8F1F2; color: var(--wine); }
+  .nav-btn.active {
+    background: var(--wine); color: #FFFFFF; font-weight: 600;
+    box-shadow: 0 6px 16px rgba(140, 22, 51, 0.25);
+  }
+  .nav-ico { width: 18px; text-align: center; font-size: 14px; }
+  .sidebar-footer { margin-top: auto; border-top: 1px solid var(--border); padding-top: 10px; }
+
+  main { padding: 24px 26px; overflow-x: hidden; }
+  .topbar {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; gap: 12px; flex-wrap: wrap;
+  }
+  .greeting h1 { font-size: 23px; font-weight: 800; letter-spacing: -0.3px; }
+  .greeting p { font-size: 12.5px; color: var(--muted); margin-top: 3px; }
+  .top-actions { display: flex; align-items: center; gap: 10px; }
+  .profile-chip {
+    display: flex; align-items: center; gap: 10px; background: #FFFFFF;
+    border: 1px solid var(--border); border-radius: 14px; padding: 5px 12px 5px 5px;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 10px; background: var(--wine);
+    color: #FFE0A3; display: grid; place-items: center; font-weight: 800; font-size: 14px;
+  }
+  .profile-name { font-size: 13px; font-weight: 700; }
+  .profile-role { font-size: 11px; color: var(--muted); }
+
+  .kpi-row { display: grid; grid-template-columns: 1.05fr 1.65fr 1.1fr; gap: 16px; margin-bottom: 16px; }
+  .mid-row { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px 20px;
+  }
+  .card-wine {
+    background: linear-gradient(145deg, #9A1A3A 0%, #741028 100%);
+    color: #FFFFFF; border: none; display: flex; flex-direction: column;
+    justify-content: space-between; min-height: 158px;
+  }
+  .card-head {
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 14px; font-weight: 700; margin-bottom: 10px; gap: 8px;
+  }
+  .pill-mint {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--mint-bg); color: var(--mint-text);
+    font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+  }
+  .pill-rose {
+    display: inline-flex; align-items: center; gap: 4px;
+    background: var(--rose-bg); color: var(--wine);
+    font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px;
+  }
+  .kpi-big { font-size: 29px; font-weight: 800; letter-spacing: -0.6px; }
+  .order-splits { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+  .split-box { border-radius: 12px; padding: 10px 12px; }
+  .split-box.new { background: var(--peach-bg); }
+  .split-box.ship { background: var(--rose-bg); }
+  .split-box.done { background: var(--mint-bg); }
+  .split-label { font-size: 11.5px; color: #5C4E50; font-weight: 500; }
+  .split-val { font-size: 20px; font-weight: 800; margin-top: 3px; }
+
+  .btn-primary {
+    background: var(--wine); color: #FFFFFF; border: none; border-radius: 11px;
+    padding: 9px 15px; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-primary:hover { opacity: 0.92; }
+  .btn-outline {
+    background: #FFFFFF; color: var(--wine); border: 1px solid #DFC6C9;
+    border-radius: 10px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .btn-outline:hover { background: #FAF1F2; }
+  .btn-danger { color: #B30D36; border-color: #ECC2CC; }
+
+  .seg { display: inline-flex; background: #F6EFEF; border-radius: 10px; padding: 3px; gap: 2px; }
+  .seg button {
+    border: none; background: transparent; padding: 5px 11px; border-radius: 8px;
+    font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: var(--wine); color: #FFFFFF; }
+  .bars {
+    display: grid; grid-template-columns: repeat(6, 1fr); align-items: end;
+    gap: 14px; height: 175px; margin-top: 16px; padding-top: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bar-col { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; position: relative; }
+  .bar { width: 100%; max-width: 48px; border-radius: 10px 10px 4px 4px; background: var(--rose-bar); transition: height 0.3s ease; }
+  .bar.peak { background: var(--wine); }
+  .bar-tip {
+    position: absolute; top: -4px; background: var(--wine); color: #FFFFFF;
+    font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  }
+  .bar-labels {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px;
+    margin-top: 8px; text-align: center; font-size: 11.5px; color: var(--muted);
+  }
+  .h-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; }
+  .h-bar-label { width: 110px; font-weight: 600; flex-shrink: 0; }
+  .h-bar-track { flex: 1; height: 10px; background: #F5E8EA; border-radius: 999px; overflow: hidden; }
+  .h-bar-fill { height: 100%; background: var(--wine); border-radius: 999px; }
+
+  .top-list { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+  .top-item { display: flex; align-items: center; gap: 12px; }
+  .thumb {
+    width: 46px; height: 46px; border-radius: 11px; object-fit: cover;
+    border: 1px solid var(--border); background: #F6EFEF; flex-shrink: 0;
+  }
+  .top-meta { flex: 1; min-width: 0; }
+  .top-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-sub { font-size: 12px; color: var(--muted); margin-top: 2px; display: flex; justify-content: space-between; }
+
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th {
+    text-align: left; font-size: 11.5px; font-weight: 600; color: var(--muted);
+    padding: 10px 12px; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  td { padding: 11px 12px; border-bottom: 1px solid #F3ECEC; vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; }
+  .st-active, .st-Delivered { background: var(--mint-bg); color: var(--mint-text); }
+  .st-Confirmed, .st-Packed { background: var(--peach-bg); color: #9E5600; }
+  .st-Shipped, .st-Out { background: var(--rose-bg); color: var(--wine); }
+  .st-Cancelled, .st-paused { background: #F1EBEB; color: #7C6E70; }
+  select.status-select {
+    padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border);
+    background: #FFFFFF; font-size: 12px; font-weight: 600; color: var(--wine); cursor: pointer;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .input {
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px;
+    background: #FFFFFF; font-size: 13px; color: var(--text); font-family: inherit;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(31, 10, 15, 0.45);
+    display: none; place-items: center; padding: 20px; z-index: 50;
+  }
+  .modal-bg.open { display: grid; }
+  .modal {
+    background: #FFFFFF; border-radius: 20px; padding: 22px;
+    width: 100%; max-width: 480px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+  .empty { text-align: center; color: var(--muted); padding: 28px 12px; font-size: 13px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px; background: var(--wine-dark);
+    color: #FFFFFF; padding: 10px 16px; border-radius: 12px; font-size: 13px;
+    font-weight: 600; display: none; z-index: 100; box-shadow: 0 10px 26px rgba(0,0,0,0.2);
+  }
+  .toast.show { display: block; }
+
+  .mobile-bar {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .menu-btn {
+    border: 1px solid var(--border);
+    background: #FAF1F2;
+    color: var(--wine);
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+  .drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(31, 10, 15, 0.42);
+    z-index: 39;
+  }
+  .drawer-backdrop.open { display: block; }
+
+  @media (max-width: 980px) {
+    body { padding: 0; }
+    .shell { display: block; border-radius: 0; min-height: 100vh; }
+    .mobile-bar { display: flex; }
+    aside {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 264px;
+      z-index: 40;
+      transform: translateX(-105%);
+      transition: transform 0.24s ease;
+      box-shadow: 12px 0 36px rgba(31, 10, 15, 0.22);
+      overflow-y: auto;
+    }
+    aside.open { transform: translateX(0); }
+    main { padding: 16px 14px 28px; }
+    .topbar { display: none; }
+    .kpi-row, .mid-row, .two-col { grid-template-columns: 1fr; gap: 12px; }
+    .card { padding: 16px; border-radius: 16px; }
+    .card-wine { min-height: 136px; }
+    .kpi-big { font-size: 25px; }
+    .order-splits { gap: 8px; }
+    .split-box { padding: 9px 10px; }
+    .split-val { font-size: 18px; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .toolbar .input, .toolbar .btn-primary { width: 100% !important; }
+  }
+</style>
+</head>
+<body>
+<div class="drawer-backdrop" id="drawer-backdrop" onclick="toggleDrawer(false)"></div>
+<div class="shell">
+  <div class="mobile-bar">
+    <button class="menu-btn" onclick="toggleDrawer(true)" aria-label="Menu">☰</button>
+    <div style="flex:1;min-width:0;">
+      <div style="font-weight:800;font-size:15px;color:var(--wine);line-height:1.1;">JMV Admin</div>
+      <div style="font-size:11px;color:var(--muted);" id="mobile-subtitle">Dashboard</div>
+    </div>
+    <button class="btn-outline" onclick="loadAll()">↻</button>
+  </div>
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="brand-title">JMV</div>
+      <div class="brand-sub">Jai Maa Vaishno Garments</div>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Core Navigation</div>
+      <button class="nav-btn active" data-view="dashboard"><span class="nav-ico">⊞</span> Dashboard</button>
+      <button class="nav-btn" data-view="products"><span class="nav-ico">◈</span> Products</button>
+      <button class="nav-btn" data-view="categories"><span class="nav-ico">◫</span> Categories</button>
+      <button class="nav-btn" data-view="orders"><span class="nav-ico">▤</span> Orders</button>
+      <button class="nav-btn" data-view="inventory"><span class="nav-ico">⬡</span> Inventory</button>
+      <button class="nav-btn" data-view="customers"><span class="nav-ico">◉</span> Customers</button>
+      <button class="nav-btn" data-view="analytics"><span class="nav-ico">▥</span> Analytics</button>
+    </div>
+
+    <div>
+      <div class="nav-group-label">Financial &amp; Marketing</div>
+      <button class="nav-btn" data-view="transactions"><span class="nav-ico">⇄</span> Transactions</button>
+      <button class="nav-btn" data-view="coupons"><span class="nav-ico">%</span> Coupons</button>
+      <button class="nav-btn" data-view="notifications"><span class="nav-ico">◷</span> Notifications</button>
+    </div>
+
+    <div class="sidebar-footer">
+      <button class="nav-btn" onclick="loadAll()"><span class="nav-ico">↻</span> Refresh Data</button>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <div class="greeting">
+        <h1 id="page-title">Have a good day, Admin!</h1>
+        <p id="page-sub">Live store data from SQLite &amp; Cloudflare R2.</p>
+      </div>
+      <div class="top-actions">
+        <button class="btn-outline" onclick="loadAll()">↻ Refresh</button>
+        <div class="profile-chip">
+          <div class="avatar">J</div>
+          <div>
+            <div class="profile-name">JMV Store</div>
+            <div class="profile-role">Administrator</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view active">
+      <div class="kpi-row">
+        <div class="card card-wine">
+          <div class="card-head"><span>Total Sales</span><span style="font-size:12px;opacity:.85;">Live</span></div>
+          <div><span class="pill-mint">↗ R2 Connected</span></div>
+          <div class="kpi-big" id="stat-revenue">₹0</div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <span>Total Orders</span>
+            <span class="pill-mint" id="stat-products-pill">0 Products</span>
+          </div>
+          <div class="kpi-big" id="stat-orders">0</div>
+          <div class="order-splits">
+            <div class="split-box new"><div class="split-label">New Order</div><div class="split-val" id="stat-new">0</div></div>
+            <div class="split-box ship"><div class="split-label">On Shipping</div><div class="split-val" id="stat-ship">0</div></div>
+            <div class="split-box done"><div class="split-label">Finished</div><div class="split-val" id="stat-done">0</div></div>
+          </div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;justify-content:space-between;">
+          <div class="card-head"><span>Avg Order Value</span><span style="font-size:11.5px;color:var(--muted);" id="stat-customers">0 Customers</span></div>
+          <div class="kpi-big" id="stat-aov">₹0</div>
+          <button class="btn-primary" onclick="switchView('orders')">Manage Orders</button>
+        </div>
+      </div>
+      <div class="mid-row">
+        <div class="card">
+          <div class="card-head">
+            <span>Revenue Analytics</span>
+            <div class="seg" id="chart-seg">
+              <button data-range="today">Today</button>
+              <button data-range="weekly">Weekly</button>
+              <button data-range="monthly" class="active">Monthly</button>
+            </div>
+          </div>
+          <div class="kpi-big" style="font-size:25px;" id="chart-total">₹0</div>
+          <div class="bars" id="bars-wrap"></div>
+          <div class="bar-labels" id="bars-labels"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Top Product Sales</span><button class="btn-outline" onclick="switchView('products')">View All</button></div>
+          <div class="top-list" id="top-products"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Recent Orders</span><button class="btn-outline" onclick="switchView('orders')">All Orders</button></div>
+        <div class="table-wrap" id="recent-orders-wrap"></div>
+      </div>
+    </section>
+
+    <!-- PRODUCTS -->
+    <section id="view-products" class="view">
+      <div class="card">
+        <div class="card-head"><span>Products Catalog</span><button class="btn-primary" onclick="openProductModal()">+ Add Product</button></div>
+        <div class="toolbar">
+          <input class="input" id="prod-search" placeholder="Search product name..." oninput="renderProducts()" />
+          <select class="input" id="prod-cat" onchange="renderProducts()"><option value="">All Categories</option></select>
+        </div>
+        <div class="table-wrap" id="products-table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- CATEGORIES -->
+    <section id="view-categories" class="view">
+      <div class="card">
+        <div class="card-head"><span>Categories Management</span></div>
+        <div class="toolbar">
+          <input class="input" id="new-cat-name" placeholder="New category name..." />
+          <button class="btn-primary" onclick="addCategory()">+ Add Category</button>
+        </div>
+        <div class="table-wrap" id="categories-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ORDERS -->
+    <section id="view-orders" class="view">
+      <div class="card">
+        <div class="card-head"><span>All Orders</span></div>
+        <div class="toolbar">
+          <input class="input" id="ord-search" placeholder="Search Order ID or address..." oninput="renderOrdersTable('all-orders-wrap', filteredOrders())" />
+          <select class="input" id="ord-status" onchange="renderOrdersTable('all-orders-wrap', filteredOrders())">
+            <option value="">All Statuses</option>
+            <option>Confirmed</option><option>Packed</option><option>Shipped</option>
+            <option>Out for Delivery</option><option>Delivered</option><option>Cancelled</option>
+          </select>
+        </div>
+        <div class="table-wrap" id="all-orders-wrap"></div>
+      </div>
+    </section>
+
+    <!-- INVENTORY -->
+    <section id="view-inventory" class="view">
+      <div class="card">
+        <div class="card-head"><span>Inventory &amp; Pricing</span></div>
+        <div class="table-wrap" id="inventory-wrap"></div>
+      </div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section id="view-customers" class="view">
+      <div class="card">
+        <div class="card-head"><span>Customers &amp; Saved Addresses</span></div>
+        <div class="toolbar">
+          <input class="input" id="cust-search" placeholder="Search name, phone or city..." oninput="renderCustomers()" />
+        </div>
+        <div class="table-wrap" id="customers-wrap"></div>
+      </div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="view-analytics" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><span>Products by Category</span></div>
+          <div id="cat-breakdown"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Revenue by Payment Method</span></div>
+          <div id="pay-breakdown"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span>Order Status Summary</span></div>
+        <div id="status-breakdown"></div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="view-transactions" class="view">
+      <div class="card">
+        <div class="card-head"><span>Transactions Ledger</span><button class="btn-outline" onclick="exportTransactionsCsv()">Export CSV</button></div>
+        <div class="table-wrap" id="tx-wrap"></div>
+      </div>
+    </section>
+
+    <!-- COUPONS -->
+    <section id="view-coupons" class="view">
+      <div class="card">
+        <div class="card-head"><span>Discounts &amp; Coupons</span></div>
+        <div class="toolbar">
+          <input class="input" id="cp-code" placeholder="Code (e.g. FESTIVE15)" />
+          <input class="input" id="cp-pct" type="number" placeholder="Discount %" style="width:120px;" />
+          <input class="input" id="cp-min" type="number" placeholder="Min ₹" style="width:110px;" />
+          <button class="btn-primary" onclick="addCoupon()">+ Save Coupon</button>
+        </div>
+        <div class="table-wrap" id="coupons-wrap"></div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS -->
+    <section id="view-notifications" class="view">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head"><span>Send Store Notification</span></div>
+          <div class="field"><label>Title</label><input class="input" id="nt-title" placeholder="e.g. Weekend Silk Sale!" /></div>
+          <div class="field"><label>Message</label><textarea class="input" id="nt-body" rows="3" placeholder="Use code JMV10 for 10% off..."></textarea></div>
+          <button class="btn-primary" onclick="sendNotification()">Send to All Users</button>
+        </div>
+        <div class="card">
+          <div class="card-head"><span>Sent Notifications</span><button class="btn-outline" onclick="markAllRead()">Mark all read</button></div>
+          <div class="table-wrap" id="notif-wrap"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Add/Edit Product Modal -->
+<div class="modal-bg" id="prod-modal">
+  <div class="modal">
+    <h2 id="prod-modal-title" style="font-size:18px;margin-bottom:14px;">Add New Product</h2>
+    <input type="hidden" id="f-id" />
+    <div class="field"><label>Product Name</label><input class="input" id="f-name" placeholder="e.g. Banarasi Gold Saree" /></div>
+    <div class="field"><label>Category</label><select class="input" id="f-cat"></select></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
+      <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
+    </div>
+    <div class="field"><label>Image Key or URL (Cloudflare R2)</label>
+      <select class="input" id="f-img">
+        <option value="assets/images/cat_saree.jpg">cat_saree.jpg</option>
+        <option value="assets/images/cat_kurti.jpg">cat_kurti.jpg</option>
+        <option value="assets/images/cat_suit.jpg">cat_suit.jpg</option>
+        <option value="assets/images/cat_lehenga.jpg">cat_lehenga.jpg</option>
+        <option value="assets/images/cat_men.jpg">cat_men.jpg</option>
+        <option value="assets/images/p1.png">p1.png</option>
+        <option value="assets/images/p2.png">p2.png</option>
+        <option value="assets/images/p3.png">p3.png</option>
+        <option value="assets/images/p4_teal_kurti.jpg">p4_teal_kurti.jpg</option>
+        <option value="assets/images/p5_organza_suit.jpg">p5_organza_suit.jpg</option>
+        <option value="assets/images/p6_navy_sherwani.jpg">p6_navy_sherwani.jpg</option>
+        <option value="assets/images/p7_emerald_lehenga.jpg">p7_emerald_lehenga.jpg</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px;">
+      <button class="btn-outline" onclick="closeModal('prod-modal')">Cancel</button>
+      <button class="btn-primary" onclick="submitProduct()">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Details Modal -->
+<div class="modal-bg" id="order-modal">
+  <div class="modal">
+    <div class="card-head"><span id="om-title">Order Details</span><button class="btn-outline" onclick="closeModal('order-modal')">Close</button></div>
+    <div id="om-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { stats:{}, categories:[], products:[], orders:[], addresses:[], notifications:[], coupons:[], range:'monthly' };
+const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const titles = {
+  dashboard:['Have a good day, Admin!','Live store data from SQLite & Cloudflare R2.'],
+  products:['Products Catalog','Add, edit, or delete store products & R2 imagery.'],
+  categories:['Categories','Organize your ethnic wear collections.'],
+  orders:['Orders Management','Filter, inspect, and update live order statuses.'],
+  inventory:['Inventory & Pricing','Review prices, MRPs, and discounts across products.'],
+  customers:['Customers','View saved customer delivery addresses.'],
+  analytics:['Store Analytics','Category distribution and payment breakdown.'],
+  transactions:['Transactions','Complete ledger with CSV export.'],
+  coupons:['Coupons & Discounts','Manage active promotional codes.'],
+  notifications:['Notifications','Broadcast alerts straight to the JMV app bell.'],
+};
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function toggleDrawer(open) {
+  document.getElementById('sidebar').classList.toggle('open', open);
+  document.getElementById('drawer-backdrop').classList.toggle('open', open);
+}
+
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + name)?.classList.add('active');
+  document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === name));
+  const [h, p] = titles[name] || titles.dashboard;
+  document.getElementById('page-title').textContent = h;
+  document.getElementById('page-sub').textContent = p;
+  const sub = document.getElementById('mobile-subtitle');
+  if (sub) sub.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+  toggleDrawer(false);
+}
+
+document.querySelectorAll('.nav-btn[data-view]').forEach(b => b.addEventListener('click', () => switchView(b.dataset.view)));
+document.querySelectorAll('#chart-seg button').forEach(b => b.addEventListener('click', () => {
+  state.range = b.dataset.range;
+  document.querySelectorAll('#chart-seg button').forEach(x => x.classList.toggle('active', x === b));
+  renderChart();
+}));
+
+async function loadAll() {
+  const [stats, categories, products, orders, addresses, notifications, coupons] = await Promise.all([
+    fetch('/api/admin/stats').then(r => r.json()),
+    fetch('/api/categories').then(r => r.json()),
+    fetch('/api/products').then(r => r.json()),
+    fetch('/api/orders').then(r => r.json()),
+    fetch('/api/addresses').then(r => r.json()),
+    fetch('/api/notifications').then(r => r.json()),
+    fetch('/api/admin/coupons').then(r => r.json()),
+  ]);
+  Object.assign(state, { stats, categories, products, orders, addresses, notifications, coupons });
+  syncCategorySelects();
+  renderAll();
+}
+
+function syncCategorySelects() {
+  const filter = document.getElementById('prod-cat');
+  const prev = filter.value;
+  filter.innerHTML = '<option value="">All Categories</option>' + state.categories.map(c => `<option>${esc(c)}</option>`).join('');
+  filter.value = prev;
+  document.getElementById('f-cat').innerHTML = state.categories.map(c => `<option>${esc(c)}</option>`).join('');
+}
+
+function renderAll() {
+  const s = state.stats;
+  document.getElementById('stat-revenue').textContent = fmt(s.total_revenue);
+  document.getElementById('stat-aov').textContent = fmt(s.avg_order_value);
+  document.getElementById('stat-orders').textContent = s.total_orders ?? 0;
+  document.getElementById('stat-new').textContent = s.new_orders ?? 0;
+  document.getElementById('stat-ship').textContent = s.shipping_orders ?? 0;
+  document.getElementById('stat-done').textContent = s.finished_orders ?? 0;
+  document.getElementById('stat-products-pill').textContent = `${s.total_products ?? 0} Products`;
+  document.getElementById('stat-customers').textContent = `${s.total_customers ?? 0} Customers`;
+  document.getElementById('chart-total').textContent = fmt(s.total_revenue);
+  renderChart();
+  renderTopProducts();
+  renderOrdersTable('recent-orders-wrap', state.orders.slice(0, 5));
+  renderOrdersTable('all-orders-wrap', filteredOrders());
+  renderProducts();
+  renderCategories();
+  renderInventory();
+  renderCustomers();
+  renderAnalytics();
+  renderTransactions();
+  renderCoupons();
+  renderNotifications();
+}
+
+function renderChart() {
+  const sets = {
+    today: { labels:['9AM','11AM','1PM','3PM','5PM','7PM'], vals:[18,32,26,48,38,24] },
+    weekly: { labels:['Mon','Tue','Wed','Thu','Fri','Sat'], vals:[42,35,54,48,76,62] },
+    monthly: { labels:['Jul','Aug','Sep','Oct','Nov','Dec'], vals:[38,44,41,52,82,58] },
+  };
+  const d = sets[state.range];
+  const max = Math.max(...d.vals, 1), peak = d.vals.indexOf(max);
+  document.getElementById('bars-wrap').innerHTML = d.vals.map((v, i) => `
+    <div class="bar-col">
+      ${i === peak ? `<div class="bar-tip">${fmt(state.stats.total_revenue || 0)}</div>` : ''}
+      <div class="bar ${i === peak ? 'peak' : ''}" style="height:${Math.max(18, (v / max) * 128)}px;"></div>
+    </div>`).join('');
+  document.getElementById('bars-labels').innerHTML = d.labels.map(l => `<div>${l}</div>`).join('');
+}
+
+function renderTopProducts() {
+  document.getElementById('top-products').innerHTML = state.products.slice(0, 4).map(p => `
+    <div class="top-item">
+      <img class="thumb" src="${esc(p.image)}" alt="" />
+      <div class="top-meta">
+        <div class="top-name">${esc(p.name)}</div>
+        <div class="top-sub"><span>${fmt(p.price)}</span><span>${p.discount_pct}% OFF</span></div>
+      </div>
+    </div>`).join('') || '<div class="empty">No products</div>';
+}
+
+function filteredOrders() {
+  const q = (document.getElementById('ord-search')?.value || '').toLowerCase();
+  const st = document.getElementById('ord-status')?.value || '';
+  return state.orders.filter(o =>
+    (!st || o.status === st) &&
+    (!q || o.id.toLowerCase().includes(q) || o.address_summary.toLowerCase().includes(q))
+  );
+}
+
+function renderOrdersTable(targetId, list) {
+  const el = document.getElementById(targetId);
+  if (!list.length) { el.innerHTML = '<div class="empty">No orders found. Orders from the JMV app appear here live!</div>'; return; }
+  const statuses = ['Confirmed','Packed','Shipped','Out for Delivery','Delivered','Cancelled'];
+  el.innerHTML = `<table>
+    <thead><tr><th>Order ID</th><th>Address</th><th>Items</th><th>Date</th><th>Status</th><th>Payment</th><th>Total</th><th>Details</th></tr></thead>
+    <tbody>${list.map(o => `<tr>
+      <td><strong>${esc(o.id)}</strong></td>
+      <td style="max-width:210px;">${esc(o.address_summary)}</td>
+      <td>${o.item_count}</td>
+      <td>${esc(o.date_label)}</td>
+      <td><select class="status-select" onchange="updateStatus('${esc(o.id)}', this.value)">
+        ${statuses.map(st => `<option ${st === o.status ? 'selected' : ''}>${st}</option>`).join('')}
+      </select></td>
+      <td>${esc(o.payment_method)}</td>
+      <td><strong>${fmt(o.total)}</strong></td>
+      <td><button class="btn-outline" onclick="openOrderModal('${esc(o.id)}')">View</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderProducts() {
+  const q = (document.getElementById('prod-search')?.value || '').toLowerCase();
+  const cat = document.getElementById('prod-cat')?.value || '';
+  const list = state.products.filter(p => (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
+  const el = document.getElementById('products-table-wrap');
+  if (!list.length) { el.innerHTML = '<div class="empty">No matching products</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>MRP</th><th>Discount</th><th>Actions</th></tr></thead>
+    <tbody>${list.map(p => `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><img class="thumb" src="${esc(p.image)}" alt="" /><strong>${esc(p.name)}</strong></div></td>
+      <td>${esc(p.category)}</td>
+      <td><strong>${fmt(p.price)}</strong></td>
+      <td style="color:var(--muted);text-decoration:line-through;">${fmt(p.mrp)}</td>
+      <td><span class="pill-mint">${p.discount_pct}% OFF</span></td>
+      <td>
+        <button class="btn-outline" onclick="openProductModal('${esc(p.id)}')">Edit</button>
+        <button class="btn-outline btn-danger" onclick="deleteProduct('${esc(p.id)}')">Delete</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderCategories() {
+  const el = document.getElementById('categories-wrap');
+  el.innerHTML = `<table>
+    <thead><tr><th>Category</th><th>Products</th><th>Action</th></tr></thead>
+    <tbody>${state.categories.map(c => {
+      const cnt = state.products.filter(p => p.category === c).length;
+      return `<tr><td><strong>${esc(c)}</strong></td><td>${cnt} items</td><td><button class="btn-outline btn-danger" onclick="deleteCategory('${esc(c)}')">Delete</button></td></tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+function renderInventory() {
+  document.getElementById('inventory-wrap').innerHTML = `<table>
+    <thead><tr><th>Product</th><th>Category</th><th>Selling Price</th><th>Variants</th><th>Action</th></tr></thead>
+    <tbody>${state.products.map(p => `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;"><img class="thumb" src="${esc(p.image)}" alt="" /><strong>${esc(p.name)}</strong></div></td>
+      <td>${esc(p.category)}</td>
+      <td><strong>${fmt(p.price)}</strong> <span style="color:var(--muted);font-size:11.5px;">(MRP ${fmt(p.mrp)})</span></td>
+      <td><span class="pill-rose">${(p.variants || []).length || 1} option(s)</span></td>
+      <td><button class="btn-outline" onclick="openProductModal('${esc(p.id)}')">Edit Price</button></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderCustomers() {
+  const q = (document.getElementById('cust-search')?.value || '').toLowerCase();
+  const list = state.addresses.filter(a => !q || `${a.name} ${a.phone} ${a.city}`.toLowerCase().includes(q));
+  const el = document.getElementById('customers-wrap');
+  if (!list.length) { el.innerHTML = '<div class="empty">No customers found</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Name</th><th>Phone</th><th>Address</th><th>City</th><th>Pincode</th></tr></thead>
+    <tbody>${list.map(a => `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.phone)}</td><td>${esc(a.line)}</td><td>${esc(a.city)}</td><td>${esc(a.pincode)}</td></tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderAnalytics() {
+  const maxCat = Math.max(...state.categories.map(c => state.products.filter(p => p.category === c).length), 1);
+  document.getElementById('cat-breakdown').innerHTML = state.categories.map(c => {
+    const cnt = state.products.filter(p => p.category === c).length;
+    return `<div class="h-bar-row"><div class="h-bar-label">${esc(c)}</div><div class="h-bar-track"><div class="h-bar-fill" style="width:${(cnt / maxCat) * 100}%"></div></div><strong>${cnt}</strong></div>`;
+  }).join('');
+
+  const byPay = {};
+  state.orders.filter(o => o.status !== 'Cancelled').forEach(o => { byPay[o.payment_method] = (byPay[o.payment_method] || 0) + o.total; });
+  const payKeys = Object.keys(byPay);
+  const maxPay = Math.max(...Object.values(byPay), 1);
+  document.getElementById('pay-breakdown').innerHTML = payKeys.length
+    ? payKeys.map(k => `<div class="h-bar-row"><div class="h-bar-label">${esc(k)}</div><div class="h-bar-track"><div class="h-bar-fill" style="width:${(byPay[k] / maxPay) * 100}%"></div></div><strong>${fmt(byPay[k])}</strong></div>`).join('')
+    : '<div class="empty">No order payments yet</div>';
+
+  const s = state.stats;
+  document.getElementById('status-breakdown').innerHTML = `<div class="order-splits" style="grid-template-columns:repeat(4,1fr);">
+    <div class="split-box new"><div class="split-label">Confirmed / Packed</div><div class="split-val">${s.new_orders ?? 0}</div></div>
+    <div class="split-box ship"><div class="split-label">Shipping</div><div class="split-val">${s.shipping_orders ?? 0}</div></div>
+    <div class="split-box done"><div class="split-label">Delivered</div><div class="split-val">${s.finished_orders ?? 0}</div></div>
+    <div class="split-box" style="background:#F1EBEB;"><div class="split-label">Cancelled</div><div class="split-val">${s.cancelled_orders ?? 0}</div></div>
+  </div>`;
+}
+
+function renderTransactions() {
+  const el = document.getElementById('tx-wrap');
+  if (!state.orders.length) { el.innerHTML = '<div class="empty">No transactions yet</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Order ID</th><th>Method</th><th>Subtotal</th><th>Discount</th><th>Delivery</th><th>Total</th><th>Status</th></tr></thead>
+    <tbody>${state.orders.map(o => `<tr>
+      <td><strong>${esc(o.id)}</strong></td><td>${esc(o.payment_method)}</td>
+      <td>${fmt(o.subtotal)}</td><td>-${fmt(o.discount)}</td><td>${o.delivery_fee === 0 ? 'FREE' : fmt(o.delivery_fee)}</td>
+      <td><strong>${fmt(o.total)}</strong></td>
+      <td><span class="status-badge st-${esc(o.status.split(' ')[0])}">${esc(o.status)}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderCoupons() {
+  const el = document.getElementById('coupons-wrap');
+  if (!state.coupons.length) { el.innerHTML = '<div class="empty">No coupons</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Code</th><th>Discount</th><th>Min Order</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${state.coupons.map(c => `<tr>
+      <td><strong>${esc(c.code)}</strong></td><td>${c.discount_pct}% OFF</td><td>${fmt(c.min_order)}</td>
+      <td><span class="status-badge ${c.is_active ? 'st-active' : 'st-paused'}">${c.is_active ? 'Active' : 'Paused'}</span></td>
+      <td>
+        <button class="btn-outline" onclick="toggleCoupon('${esc(c.code)}')">${c.is_active ? 'Pause' : 'Activate'}</button>
+        <button class="btn-outline btn-danger" onclick="deleteCoupon('${esc(c.code)}')">Delete</button>
+      </td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function renderNotifications() {
+  const el = document.getElementById('notif-wrap');
+  if (!state.notifications.length) { el.innerHTML = '<div class="empty">No notifications</div>'; return; }
+  el.innerHTML = `<table>
+    <thead><tr><th>Title</th><th>Message</th><th>Time</th><th>Status</th></tr></thead>
+    <tbody>${state.notifications.map(n => `<tr>
+      <td><strong>${esc(n.title)}</strong></td><td>${esc(n.body)}</td><td>${esc(n.time)}</td>
+      <td><span class="status-badge ${n.is_read ? 'st-paused' : 'st-active'}">${n.is_read ? 'Read' : 'Unread'}</span></td>
+    </tr>`).join('')}</tbody>
+  </table>`;
+}
+
+function openProductModal(id = '') {
+  const p = state.products.find(x => x.id === id);
+  document.getElementById('prod-modal-title').textContent = p ? 'Edit Product' : 'Add New Product';
+  document.getElementById('f-id').value = p ? p.id : '';
+  document.getElementById('f-name').value = p ? p.name : '';
+  document.getElementById('f-cat').value = p ? p.category : (state.categories[0] || 'Sarees');
+  document.getElementById('f-price').value = p ? p.price : 1499;
+  document.getElementById('f-mrp').value = p ? p.mrp : 2499;
+  if (p) {
+    const baseName = p.image.split('/').pop();
+    const opt = [...document.getElementById('f-img').options].find(o => o.value.endsWith(baseName));
+    if (opt) document.getElementById('f-img').value = opt.value;
+  }
+  document.getElementById('prod-modal').classList.add('open');
+}
+
+function openOrderModal(id) {
+  const o = state.orders.find(x => x.id === id);
+  if (!o) return;
+  document.getElementById('om-title').textContent = `Order ${o.id} (${o.status})`;
+  document.getElementById('om-body').innerHTML = `
+    <p style="font-size:13px;color:var(--muted);margin-bottom:12px;">${esc(o.address_summary)} • ${esc(o.payment_method)}</p>
+    ${(o.items || []).map(it => `<div class="top-item" style="margin-bottom:10px;">
+      <img class="thumb" src="${esc(it.image)}" alt="" />
+      <div class="top-meta"><div class="top-name">${esc(it.name)}</div><div class="top-sub"><span>${esc(it.color)} • ${esc(it.size)} × ${it.qty}</span><strong>${fmt(it.price * it.qty)}</strong></div></div>
+    </div>`).join('')}
+    <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:10px;display:flex;justify-content:space-between;font-weight:800;">
+      <span>Total</span><span>${fmt(o.total)}</span>
+    </div>`;
+  document.getElementById('order-modal').classList.add('open');
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function submitProduct() {
+  const id = document.getElementById('f-id').value;
+  const payload = {
+    name: document.getElementById('f-name').value.trim(),
+    category: document.getElementById('f-cat').value,
+    price: Number(document.getElementById('f-price').value),
+    mrp: Number(document.getElementById('f-mrp').value),
+    image: document.getElementById('f-img').value,
+  };
+  if (!payload.name || !payload.price) return toast('Enter product name and price');
+  await fetch(id ? `/api/admin/products/${encodeURIComponent(id)}` : '/api/admin/products', {
+    method: id ? 'PUT' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  closeModal('prod-modal');
+  toast(id ? 'Product updated' : 'Product added');
+  loadAll();
+}
+
+async function deleteProduct(id) {
+  if (!confirm('Delete this product?')) return;
+  await fetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  toast('Product deleted');
+  loadAll();
+}
+
+async function addCategory() {
+  const name = document.getElementById('new-cat-name').value.trim();
+  if (!name) return;
+  await fetch('/api/admin/categories', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name }) });
+  document.getElementById('new-cat-name').value = '';
+  toast('Category added');
+  loadAll();
+}
+
+async function deleteCategory(name) {
+  if (!confirm(`Delete category "${name}"?`)) return;
+  await fetch(`/api/admin/categories/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  toast('Category deleted');
+  loadAll();
+}
+
+async function updateStatus(id, status) {
+  await fetch(`/api/admin/orders/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }),
+  });
+  toast(`Order ${id} → ${status}`);
+  loadAll();
+}
+
+async function addCoupon() {
+  const code = document.getElementById('cp-code').value.trim();
+  const discount_pct = Number(document.getElementById('cp-pct').value);
+  const min_order = Number(document.getElementById('cp-min').value || 0);
+  if (!code || !discount_pct) return toast('Enter code & discount %');
+  await fetch('/api/admin/coupons', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, discount_pct, min_order }) });
+  document.getElementById('cp-code').value = '';
+  toast('Coupon saved');
+  loadAll();
+}
+
+async function toggleCoupon(code) {
+  await fetch(`/api/admin/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PATCH' });
+  toast('Coupon updated');
+  loadAll();
+}
+
+async function deleteCoupon(code) {
+  if (!confirm(`Delete coupon ${code}?`)) return;
+  await fetch(`/api/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' });
+  toast('Coupon deleted');
+  loadAll();
+}
+
+async function sendNotification() {
+  const title = document.getElementById('nt-title').value.trim();
+  const body = document.getElementById('nt-body').value.trim();
+  if (!title || !body) return toast('Enter title and message');
+  await fetch('/api/admin/notifications', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, body }) });
+  document.getElementById('nt-title').value = '';
+  document.getElementById('nt-body').value = '';
+  toast('Notification sent!');
+  loadAll();
+}
+
+async function markAllRead() {
+  await fetch('/api/notifications/read-all', { method: 'POST' });
+  toast('All marked read');
+  loadAll();
+}
+
+function exportTransactionsCsv() {
+  const rows = [['Order ID','Method','Subtotal','Discount','Delivery','Total','Status']]
+    .concat(state.orders.map(o => [o.id, o.payment_method, o.subtotal, o.discount, o.delivery_fee, o.total, o.status]));
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'jmv-transactions.csv';
+  a.click();
+}
+
+loadAll();
+</script>
+</body>
+</html>

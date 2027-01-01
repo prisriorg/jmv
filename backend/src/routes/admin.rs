@@ -1,0 +1,499 @@
+use axum::{
+    extract::{Path, State},
+    http::StatusCode,
+    Json,
+};
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+
+use crate::models::Product;
+use crate::state::AppState;
+
+#[derive(Debug, Deserialize)]
+pub struct CreateProductRequest {
+    pub name: String,
+    pub category: String,
+    pub image: String,
+    pub price: u32,
+    pub mrp: u32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateOrderStatusRequest {
+    pub status: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CouponDto {
+    pub code: String,
+    pub discount_pct: i64,
+    pub min_order: i64,
+    pub is_active: bool,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateCouponRequest {
+    pub code: String,
+    pub discount_pct: i64,
+    #[serde(default)]
+    pub min_order: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateNotificationRequest {
+    pub title: String,
+    pub body: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateCategoryRequest {
+    pub name: String,
+}
+
+pub async fn stats(
+    State(state): State<AppState>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let (total_products,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM products")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap_or((0,));
+    let (total_orders,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM orders")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap_or((0,));
+    let (new_orders,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM orders WHERE status IN ('Confirmed','Packed')")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap_or((0,));
+    let (shipping_orders,): (i64,) = sqlx::query_as(
+        "SELECT COUNT(*) FROM orders WHERE status IN ('Shipped','Out for Delivery')",
+    )
+    .fetch_one(&state.pool)
+    .await
+    .unwrap_or((0,));
+    let (finished_orders,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM orders WHERE status = 'Delivered'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap_or((0,));
+    let (cancelled_orders,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM orders WHERE status = 'Cancelled'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap_or((0,));
+    let (revenue,): (i64,) =
+        sqlx::query_as("SELECT COALESCE(SUM(total), 0) FROM orders WHERE status != 'Cancelled'")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap_or((0,));
+    let (customers,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM addresses")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap_or((0,));
+    let (active_coupons,): (i64,) =
+        sqlx::query_as("SELECT COUNT(*) FROM coupons WHERE is_active = 1")
+            .fetch_one(&state.pool)
+            .await
+            .unwrap_or((0,));
+
+    let active_orders = (total_orders - cancelled_orders).max(0);
+    let avg_order = if active_orders > 0 {
+        revenue / active_orders
+    } else {
+        0
+    };
+
+    Ok(Json(json!({
+        "total_products": total_products,
+        "total_orders": total_orders,
+        "new_orders": new_orders,
+        "shipping_orders": shipping_orders,
+        "finished_orders": finished_orders,
+        "cancelled_orders": cancelled_orders,
+        "total_revenue": revenue,
+        "avg_order_value": avg_order,
+        "total_customers": customers,
+        "active_coupons": active_coupons,
+        "r2_enabled": state.config.r2_public_base_url.is_some(),
+        "r2_bucket": state.config.r2_bucket
+    })))
+}
+
+pub async fn create_product(
+    State(state): State<AppState>,
+    Json(payload): Json<CreateProductRequest>,
+) -> Result<(StatusCode, Json<Product>), (StatusCode, Json<Value>)> {
+    if payload.name.trim().is_empty() || payload.price == 0 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Product name and valid price are required" })),
+        ));
+    }
+
+    let mrp = payload.mrp.max(payload.price);
+    let discount_pct = (((mrp - payload.price) as f64) * 100.0 / (mrp as f64)).round() as u32;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let id = format!("p-{now}");
+    let image = if payload.image.trim().is_empty() {
+        "assets/images/p1.png".to_string()
+    } else {
+        payload.image.trim().to_string()
+    };
+
+    sqlx::query(
+        "INSERT INTO products (id, name, category, image, price, mrp, discount_pct)
+         VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .bind(&id)
+    .bind(payload.name.trim())
+    .bind(payload.category.trim())
+    .bind(&image)
+    .bind(payload.price as i64)
+    .bind(mrp as i64)
+    .bind(discount_pct as i64)
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to create product" })),
+        )
+    })?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(Product {
+            id,
+            name: payload.name.trim().to_string(),
+            category: payload.category.trim().to_string(),
+            image: state.config.resolve_image_url(&image),
+            price: payload.price,
+            mrp,
+            discount_pct,
+            variants: Vec::new(),
+        }),
+    ))
+}
+
+pub async fn update_product(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(payload): Json<CreateProductRequest>,
+) -> Result<Json<Product>, (StatusCode, Json<Value>)> {
+    if payload.name.trim().is_empty() || payload.price == 0 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Product name and valid price are required" })),
+        ));
+    }
+
+    let mrp = payload.mrp.max(payload.price);
+    let discount_pct = (((mrp - payload.price) as f64) * 100.0 / (mrp as f64)).round() as u32;
+    let image = payload.image.trim().to_string();
+
+    let res = sqlx::query(
+        "UPDATE products SET name = ?, category = ?, image = ?, price = ?, mrp = ?, discount_pct = ?
+         WHERE id = ?",
+    )
+    .bind(payload.name.trim())
+    .bind(payload.category.trim())
+    .bind(&image)
+    .bind(payload.price as i64)
+    .bind(mrp as i64)
+    .bind(discount_pct as i64)
+    .bind(&id)
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Database error" })),
+        )
+    })?;
+
+    if res.rows_affected() == 0 {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Product not found" })),
+        ));
+    }
+
+    Ok(Json(Product {
+        id,
+        name: payload.name.trim().to_string(),
+        category: payload.category.trim().to_string(),
+        image: state.config.resolve_image_url(&image),
+        price: payload.price,
+        mrp,
+        discount_pct,
+        variants: Vec::new(),
+    }))
+}
+
+pub async fn delete_product(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    let res = sqlx::query("DELETE FROM products WHERE id = ?")
+        .bind(&id)
+        .execute(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Database error" })),
+            )
+        })?;
+
+    if res.rows_affected() == 0 {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Product not found" })),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn update_order_status(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(payload): Json<UpdateOrderStatusRequest>,
+) -> Result<Json<Value>, (StatusCode, Json<Value>)> {
+    let status = payload.status.trim();
+    let step_index: i64 = match status {
+        "Confirmed" => 0,
+        "Packed" => 1,
+        "Shipped" => 2,
+        "Out for Delivery" => 3,
+        "Delivered" => 4,
+        "Cancelled" => -1,
+        _ => {
+            return Err((
+                StatusCode::BAD_REQUEST,
+                Json(json!({ "error": "Invalid order status" })),
+            ));
+        }
+    };
+
+    let res = sqlx::query("UPDATE orders SET status = ?, step_index = ? WHERE id = ?")
+        .bind(status)
+        .bind(step_index)
+        .bind(&id)
+        .execute(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Database error" })),
+            )
+        })?;
+
+    if res.rows_affected() == 0 {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Order not found" })),
+        ));
+    }
+
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    let _ = sqlx::query(
+        "INSERT INTO notifications (id, title, body, time, is_read)
+         VALUES (?, ?, ?, 'Just now', 0)",
+    )
+    .bind(format!("n-status-{id}-{now}"))
+    .bind(format!("Order {status} ({id})"))
+    .bind(format!("Your order {id} status is now {status}."))
+    .execute(&state.pool)
+    .await;
+
+    Ok(Json(json!({
+        "id": id,
+        "status": status,
+        "step_index": step_index
+    })))
+}
+
+pub async fn list_coupons(State(state): State<AppState>) -> Json<Vec<CouponDto>> {
+    let rows: Vec<(String, i64, i64, i64)> =
+        sqlx::query_as("SELECT code, discount_pct, min_order, is_active FROM coupons ORDER BY rowid DESC")
+            .fetch_all(&state.pool)
+            .await
+            .unwrap_or_default();
+    Json(
+        rows.into_iter()
+            .map(|(code, discount_pct, min_order, is_active)| CouponDto {
+                code,
+                discount_pct,
+                min_order,
+                is_active: is_active != 0,
+            })
+            .collect(),
+    )
+}
+
+pub async fn create_coupon(
+    State(state): State<AppState>,
+    Json(payload): Json<CreateCouponRequest>,
+) -> Result<(StatusCode, Json<CouponDto>), (StatusCode, Json<Value>)> {
+    let code = payload.code.trim().to_uppercase();
+    if code.is_empty() || payload.discount_pct <= 0 || payload.discount_pct > 90 {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Valid code and discount (1–90%) required" })),
+        ));
+    }
+
+    sqlx::query(
+        "INSERT INTO coupons (code, discount_pct, min_order, is_active)
+         VALUES (?, ?, ?, 1)
+         ON CONFLICT(code) DO UPDATE SET discount_pct = excluded.discount_pct, min_order = excluded.min_order, is_active = 1",
+    )
+    .bind(&code)
+    .bind(payload.discount_pct)
+    .bind(payload.min_order.max(0))
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to save coupon" })),
+        )
+    })?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(CouponDto {
+            code,
+            discount_pct: payload.discount_pct,
+            min_order: payload.min_order.max(0),
+            is_active: true,
+        }),
+    ))
+}
+
+pub async fn toggle_coupon(
+    State(state): State<AppState>,
+    Path(code): Path<String>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    let res = sqlx::query(
+        "UPDATE coupons SET is_active = CASE WHEN is_active = 1 THEN 0 ELSE 1 END WHERE code = ?",
+    )
+    .bind(code.trim().to_uppercase())
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Database error" })),
+        )
+    })?;
+    if res.rows_affected() == 0 {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Coupon not found" })),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn delete_coupon(
+    State(state): State<AppState>,
+    Path(code): Path<String>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    let res = sqlx::query("DELETE FROM coupons WHERE code = ?")
+        .bind(code.trim().to_uppercase())
+        .execute(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Database error" })),
+            )
+        })?;
+    if res.rows_affected() == 0 {
+        return Err((
+            StatusCode::NOT_FOUND,
+            Json(json!({ "error": "Coupon not found" })),
+        ));
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn create_notification(
+    State(state): State<AppState>,
+    Json(payload): Json<CreateNotificationRequest>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    if payload.title.trim().is_empty() || payload.body.trim().is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Title and message are required" })),
+        ));
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_millis())
+        .unwrap_or(0);
+    sqlx::query(
+        "INSERT INTO notifications (id, title, body, time, is_read)
+         VALUES (?, ?, ?, 'Just now', 0)",
+    )
+    .bind(format!("n-admin-{now}"))
+    .bind(payload.title.trim())
+    .bind(payload.body.trim())
+    .execute(&state.pool)
+    .await
+    .map_err(|_| {
+        (
+            StatusCode::INTERNAL_SERVER_ERROR,
+            Json(json!({ "error": "Failed to send notification" })),
+        )
+    })?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn create_category(
+    State(state): State<AppState>,
+    Json(payload): Json<CreateCategoryRequest>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    let name = payload.name.trim();
+    if name.is_empty() {
+        return Err((
+            StatusCode::BAD_REQUEST,
+            Json(json!({ "error": "Category name is required" })),
+        ));
+    }
+    let (count,): (i64,) = sqlx::query_as("SELECT COUNT(*) FROM categories")
+        .fetch_one(&state.pool)
+        .await
+        .unwrap_or((0,));
+    sqlx::query("INSERT OR IGNORE INTO categories (name, sort_order) VALUES (?, ?)")
+        .bind(name)
+        .bind(count)
+        .execute(&state.pool)
+        .await
+        .map_err(|_| {
+            (
+                StatusCode::INTERNAL_SERVER_ERROR,
+                Json(json!({ "error": "Failed to add category" })),
+            )
+        })?;
+    Ok(StatusCode::CREATED)
+}
+
+pub async fn delete_category(
+    State(state): State<AppState>,
+    Path(name): Path<String>,
+) -> Result<StatusCode, (StatusCode, Json<Value>)> {
+    let _ = sqlx::query("DELETE FROM categories WHERE name = ?")
+        .bind(&name)
+        .execute(&state.pool)
+        .await;
+    Ok(StatusCode::NO_CONTENT)
+}
