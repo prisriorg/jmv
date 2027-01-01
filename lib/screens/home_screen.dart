@@ -534,15 +534,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   Widget _categoryRow() {
-    final items = categoryItems.isNotEmpty
-        ? categoryItems
-        : const [
-            CategoryItem(name: 'Sarees', image: 'assets/images/cat_saree.jpg'),
-            CategoryItem(name: 'Kurtis', image: 'assets/images/cat_kurti.jpg'),
-            CategoryItem(name: 'Suits', image: 'assets/images/cat_suit.jpg'),
-            CategoryItem(name: 'Lehengas', image: 'assets/images/cat_lehenga.jpg'),
-            CategoryItem(name: "Men's Wear", image: 'assets/images/cat_men.jpg'),
-          ];
+    final items = categoryItems;
+    if (items.isEmpty) return const SizedBox.shrink();
 
     Widget buildCatTile(CategoryItem cat) => Bouncy(
       onTap: () => widget.onCategory(cat.name),

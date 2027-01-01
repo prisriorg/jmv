@@ -53,77 +53,7 @@ class Product {
   int get off => ((mrp - price) * 100 / mrp).round();
 }
 
-const _sareeVariants = [
-  ProductVariant('Maroon', Color(0xFF6B0A1E), 'assets/images/p1.png'),
-  ProductVariant('Crimson', Color(0xFFB30D36), 'assets/images/cat_saree.jpg'),
-  ProductVariant('Emerald', Color(0xFF0E6245), 'assets/images/p3.png'),
-];
-
-const _kurtiVariants = [
-  ProductVariant('Teal', Color(0xFF0F6D78), 'assets/images/p4_teal_kurti.jpg'),
-  ProductVariant('Wine', Color(0xFF6B0A1E), 'assets/images/cat_kurti.jpg'),
-  ProductVariant('Plum', Color(0xFF5D1D4E), 'assets/images/p2.png'),
-];
-
-const _suitVariants = [
-  ProductVariant('Champagne', Color(0xFFE7B8A8), 'assets/images/p5_organza_suit.jpg'),
-  ProductVariant('Burgundy', Color(0xFF6F0C24), 'assets/images/cat_suit.jpg'),
-  ProductVariant('Royal Purple', Color(0xFF5C1E5A), 'assets/images/p2.png'),
-];
-
-const _lehengaVariants = [
-  ProductVariant('Dusty Rose', Color(0xFFB85C6F), 'assets/images/cat_lehenga.jpg'),
-  ProductVariant('Emerald', Color(0xFF0E6245), 'assets/images/p7_emerald_lehenga.jpg'),
-  ProductVariant('Crimson', Color(0xFF8C0E2A), 'assets/images/p1.png'),
-];
-
-const _menVariants = [
-  ProductVariant('Royal Maroon', Color(0xFF6B0A1E), 'assets/images/cat_men.jpg'),
-  ProductVariant('Navy Blue', Color(0xFF1A2B52), 'assets/images/p6_navy_sherwani.jpg'),
-];
-
-// Demo catalog (30 products with color variants across all categories).
-List<Product> products = [
-  // Sarees (6)
-  Product('1', 'Maroon Zari Silk Saree', 'Sarees', 'assets/images/p1.png', 1499, 2499, variants: _sareeVariants),
-  Product('2', 'Crimson Gold Bridal Saree', 'Sarees', 'assets/images/cat_saree.jpg', 2199, 3699, variants: _sareeVariants),
-  Product('3', 'Emerald Banarasi Saree', 'Sarees', 'assets/images/p3.png', 1299, 1999, variants: _sareeVariants),
-  Product('4', 'Royal Kanjivaram Silk Saree', 'Sarees', 'assets/images/cat_saree.jpg', 2799, 4499, variants: _sareeVariants),
-  Product('5', 'Festive Velvet Border Saree', 'Sarees', 'assets/images/p1.png', 1699, 2799, variants: _sareeVariants),
-  Product('6', 'Handloom Zari Tissue Saree', 'Sarees', 'assets/images/p3.png', 1899, 3199, variants: _sareeVariants),
-
-  // Kurtis (6)
-  Product('7', 'Teal Georgette Anarkali Kurti', 'Kurtis', 'assets/images/p4_teal_kurti.jpg', 1199, 1999, variants: _kurtiVariants),
-  Product('8', 'Wine Embroidered Kurti', 'Kurtis', 'assets/images/cat_kurti.jpg', 899, 1599, variants: _kurtiVariants),
-  Product('9', 'Festive Zari Work Kurti', 'Kurtis', 'assets/images/p2.png', 949, 1699, variants: _kurtiVariants),
-  Product('10', 'Flared Mirror Work Kurti', 'Kurtis', 'assets/images/p4_teal_kurti.jpg', 1299, 2199, variants: _kurtiVariants),
-  Product('11', 'Daily Cotton Chikankari Kurti', 'Kurtis', 'assets/images/cat_kurti.jpg', 699, 1299, variants: _kurtiVariants),
-  Product('12', 'Partywear Sequined Kurti', 'Kurtis', 'assets/images/p2.png', 1099, 1899, variants: _kurtiVariants),
-
-  // Suits (6)
-  Product('13', 'Champagne Organza Suit Set', 'Suits', 'assets/images/p5_organza_suit.jpg', 1899, 3199, variants: _suitVariants),
-  Product('14', 'Royal Burgundy Salwar Suit', 'Suits', 'assets/images/cat_suit.jpg', 1699, 2799, variants: _suitVariants),
-  Product('15', 'Royal Purple Suit Set', 'Suits', 'assets/images/p2.png', 1799, 2999, variants: _suitVariants),
-  Product('16', 'Floral Dupatta Patiala Suit', 'Suits', 'assets/images/p5_organza_suit.jpg', 1499, 2599, variants: _suitVariants),
-  Product('17', 'Velvet Zari Palazzo Suit', 'Suits', 'assets/images/cat_suit.jpg', 2299, 3799, variants: _suitVariants),
-  Product('18', 'Festive Straight Cut Suit', 'Suits', 'assets/images/p2.png', 1599, 2699, variants: _suitVariants),
-
-  // Lehengas (6)
-  Product('19', 'Dusty Rose Bridal Lehenga', 'Lehengas', 'assets/images/cat_lehenga.jpg', 3999, 6999, variants: _lehengaVariants),
-  Product('20', 'Bridal Crimson Silk Lehenga', 'Lehengas', 'assets/images/p1.png', 3499, 5999, variants: _lehengaVariants),
-  Product('21', 'Emerald Velvet Bridal Lehenga', 'Lehengas', 'assets/images/p7_emerald_lehenga.jpg', 4299, 7499, variants: _lehengaVariants),
-  Product('22', 'Heavy Zardozi Wedding Lehenga', 'Lehengas', 'assets/images/cat_lehenga.jpg', 5499, 8999, variants: _lehengaVariants),
-  Product('23', 'Reception Sequin Lehenga', 'Lehengas', 'assets/images/p7_emerald_lehenga.jpg', 3799, 6499, variants: _lehengaVariants),
-  Product('24', 'Sangeet Designer Lehenga', 'Lehengas', 'assets/images/p1.png', 2999, 5199, variants: _lehengaVariants),
-
-  // Men's Wear (6)
-  Product('25', 'Royal Maroon Silk Kurta', "Men's Wear", 'assets/images/cat_men.jpg', 1499, 2499, variants: _menVariants),
-  Product('26', 'Classic Navy Kurta Pajama', "Men's Wear", 'assets/images/p6_navy_sherwani.jpg', 1399, 2299, variants: _menVariants),
-  Product('27', 'Wedding Embroidered Sherwani', "Men's Wear", 'assets/images/p6_navy_sherwani.jpg', 2999, 4999, variants: _menVariants),
-  Product('28', 'Festive Brocade Nehru Jacket', "Men's Wear", 'assets/images/cat_men.jpg', 1799, 2999, variants: _menVariants),
-  Product('29', 'Pathani Silk Kurta Set', "Men's Wear", 'assets/images/cat_men.jpg', 1299, 2199, variants: _menVariants),
-  Product('30', 'Groom Velvet Sherwani Set', "Men's Wear", 'assets/images/p6_navy_sherwani.jpg', 4499, 7499, variants: _menVariants),
-];
+List<Product> products = [];
 
 class CategoryItem {
   const CategoryItem({
@@ -146,21 +76,9 @@ class CategoryItem {
   final int productCount;
 }
 
-List<String> categories = [
-  'Sarees',
-  'Kurtis',
-  'Suits',
-  'Lehengas',
-  "Men's Wear",
-];
+List<String> categories = [];
 
-List<CategoryItem> categoryItems = const [
-  CategoryItem(name: 'Sarees', image: 'assets/images/cat_saree.jpg', sortOrder: 0),
-  CategoryItem(name: 'Kurtis', image: 'assets/images/cat_kurti.jpg', sortOrder: 1),
-  CategoryItem(name: 'Suits', image: 'assets/images/cat_suit.jpg', sortOrder: 2),
-  CategoryItem(name: 'Lehengas', image: 'assets/images/cat_lehenga.jpg', sortOrder: 3),
-  CategoryItem(name: "Men's Wear", image: 'assets/images/cat_men.jpg', sortOrder: 4),
-];
+List<CategoryItem> categoryItems = [];
 
 class Address {
   const Address({
@@ -266,7 +184,7 @@ class Store extends ChangeNotifier {
 
   bool get isLoggedIn => loggedInPhone != null;
   bool isSynced = false;
-  bool isLoading = false;
+  bool isLoading = true;
 
   /// Fetches live categories, catalog (R2 WebP URLs), addresses, orders,
   /// notifications, and active coupons from the Rust backend.
@@ -412,22 +330,9 @@ class Store extends ChangeNotifier {
 
   final List<OrderRecord> orders = [];
 
-  final List<AppNotification> notifications = [
-    const AppNotification(
-      id: 'n1',
-      title: 'Flat 50% OFF Live',
-      body: 'Use code JMV10 at checkout for an extra 10% off your order.',
-      time: '2h ago',
-    ),
-    const AppNotification(
-      id: 'n2',
-      title: 'New Festive Arrivals',
-      body: 'Explore the latest Royal Silk & Zari saree collection.',
-      time: '1d ago',
-    ),
-  ];
+  final List<AppNotification> notifications = [];
 
-  Map<String, int> _coupons = {'JMV10': 10};
+  Map<String, int> _coupons = {};
 
   int get cartCount => cart.values.fold(0, (a, b) => a + b);
 
