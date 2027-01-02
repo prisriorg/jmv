@@ -417,7 +417,6 @@
       <button class="nav-btn" data-view="products"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg></span> Products</button>
       <button class="nav-btn" data-view="categories"><span class="nav-ico"><svg viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Categories</button>
       <button class="nav-btn" data-view="orders"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></span> Orders</button>
-      <button class="nav-btn" data-view="inventory"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg></span> Inventory</button>
       <button class="nav-btn" data-view="customers"><span class="nav-ico"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Customers</button>
       <button class="nav-btn" data-view="analytics"><span class="nav-ico"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Analytics</button>
     </div>
@@ -906,6 +905,7 @@ function toggleDrawer(open) {
 }
 
 function switchView(name, updateHash = true) {
+  if (name === 'inventory' || name === 'inventory-edit') name = 'products';
   if (!document.getElementById('view-' + name)) name = 'dashboard';
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
   document.getElementById('view-' + name).classList.add('active');
@@ -1205,23 +1205,27 @@ function renderOrdersTable(targetId, list, usePager = false) {
 function renderProducts() {
   const q = (document.getElementById('prod-search')?.value || '').toLowerCase();
   const cat = document.getElementById('prod-cat')?.value || '';
-  const list = state.products.filter(p => (!cat || p.category === cat) && (!q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q)));
+  const list = state.products.filter(p => (!cat || p.category === cat) && (!q || `${p.name} ${p.sku || ''} ${p.category}`.toLowerCase().includes(q)));
   const el = document.getElementById('products-table-wrap');
   if (!list.length) { el.innerHTML = '<div class="empty">No matching products</div>'; return; }
   const { slice, pager } = paginate(list, 'products', 'products');
   el.innerHTML = `<table>
-    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>MRP</th><th>Discount</th><th>Actions</th></tr></thead>
-    <tbody>${slice.map(p => `<tr>
+    <thead><tr><th>Product</th><th>Category</th><th>Stock</th><th>Price</th><th>MRP</th><th>Discount</th><th>Actions</th></tr></thead>
+    <tbody>${slice.map(p => {
+      const st = stockStatus(p);
+      return `<tr>
       <td>
         <div style="display:flex;align-items:center;gap:10px;">
           <img class="thumb" src="${esc(p.image)}" alt="" />
           <div>
             <strong>${esc(p.name)}</strong>
+            ${p.sku ? `<div><span class="sku-pill">${esc(p.sku)}</span></div>` : ''}
             ${(p.variants && p.variants.length) ? `<div style="display:flex;gap:4px;margin-top:4px;align-items:center;">${p.variants.map(v => `<span title="${esc(v.name)}" style="width:12px;height:12px;border-radius:999px;background:${esc(v.color_hex)};border:1px solid rgba(0,0,0,0.18);display:inline-block;"></span>`).join('')}<span style="font-size:11px;color:var(--muted);margin-left:2px;">${p.variants.length} colors</span></div>` : ''}
           </div>
         </div>
       </td>
       <td>${esc(p.category)}</td>
+      <td style="white-space:nowrap;"><span class="status-badge st-${st.key}">${p.stock ?? 0} • ${st.label}</span></td>
       <td style="white-space:nowrap;"><strong>${fmt(p.price)}</strong></td>
       <td style="color:var(--muted);text-decoration:line-through;white-space:nowrap;">${fmt(p.mrp)}</td>
       <td style="white-space:nowrap;"><span class="pill-mint">${p.discount_pct}% OFF</span></td>
@@ -1231,7 +1235,8 @@ function renderProducts() {
           <button class="icon-btn danger" title="Delete Product" aria-label="Delete Product" onclick="deleteProduct('${esc(p.id)}')">${ICONS.trash}</button>
         </div>
       </td>
-    </tr>`).join('')}</tbody>
+    </tr>`;
+    }).join('')}</tbody>
   </table>${pager}`;
 }
 
