@@ -809,6 +809,11 @@
             <div class="field"><label>Price (₹)</label><input class="input" id="f-price" type="number" value="1499" /></div>
             <div class="field"><label>MRP (₹)</label><input class="input" id="f-mrp" type="number" value="2499" /></div>
           </div>
+          <div class="form-price-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+            <div class="field"><label>SKU Code</label><input class="input" id="f-sku" placeholder="Auto if blank" /></div>
+            <div class="field"><label>Stock Units</label><input class="input" id="f-stock" type="number" min="0" value="20" /></div>
+            <div class="field"><label>Low Stock Alert</label><input class="input" id="f-threshold" type="number" min="0" value="5" /></div>
+          </div>
           <div class="field">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <label>Discount Preview</label>
@@ -1719,6 +1724,9 @@ function openProductModal(id = '') {
   document.getElementById('f-cat').value = p ? p.category : (state.categories[0] || 'Sarees');
   document.getElementById('f-price').value = p ? p.price : 1499;
   document.getElementById('f-mrp').value = p ? p.mrp : 2499;
+  document.getElementById('f-sku').value = p ? (p.sku || '') : '';
+  document.getElementById('f-stock').value = p ? (p.stock ?? 0) : 20;
+  document.getElementById('f-threshold').value = p ? (p.low_stock_threshold ?? 5) : 5;
   document.getElementById('f-img').value = p ? p.image : '';
   document.getElementById('f-img-file').value = '';
   document.getElementById('f-upload-label').textContent = p ? 'Change Product Photo' : 'Upload Product Photo';
@@ -1802,6 +1810,9 @@ async function submitProduct() {
     category: document.getElementById('f-cat').value,
     price: Number(document.getElementById('f-price').value),
     mrp: Number(document.getElementById('f-mrp').value),
+    sku: document.getElementById('f-sku').value.trim() || undefined,
+    stock: Math.max(0, Number(document.getElementById('f-stock').value || 0)),
+    low_stock_threshold: Math.max(0, Number(document.getElementById('f-threshold').value || 0)),
     image: document.getElementById('f-img').value,
     images,
     variants,

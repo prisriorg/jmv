@@ -145,6 +145,12 @@ pub struct CreateProductRequest {
     pub price: u32,
     pub mrp: u32,
     #[serde(default)]
+    pub sku: Option<String>,
+    #[serde(default)]
+    pub stock: Option<i64>,
+    #[serde(default)]
+    pub low_stock_threshold: Option<i64>,
+    #[serde(default)]
     pub images: Vec<String>,
     #[serde(default)]
     pub variants: Vec<VariantInput>,
@@ -292,9 +298,19 @@ pub async fn create_product(
         .collect();
     let images_json = serde_json::to_string(&images_clean).unwrap_or_else(|_| "[]".to_string());
 
+    let sku = payload
+        .sku
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or_else(|| format!("JMV-{}", &id[id.len().saturating_sub(4)..]));
+    let stock = payload.stock.unwrap_or(20).max(0);
+    let low_stock_threshold = payload.low_stock_threshold.unwrap_or(5).max(0);
+
     sqlx::query(
-        "INSERT INTO products (id, name, category, image, price, mrp, discount_pct, images)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO products (id, name, category, image, price, mrp, discount_pct, sku, stock, low_stock_threshold, images)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     )
     .bind(&id)
     .bind(payload.name.trim())
@@ -303,6 +319,9 @@ pub async fn create_product(
     .bind(payload.price as i64)
     .bind(mrp as i64)
     .bind(discount_pct as i64)
+    .bind(&sku)
+    .bind(stock)
+    .bind(low_stock_threshold)
     .bind(&images_json)
     .execute(&state.pool)
     .await
@@ -345,6 +364,21 @@ pub async fn create_product(
         });
     }
 
+    if stock > 0 {
+        let now_label = chrono::Utc::now().format("%d %b, %H:%M UTC").to_string();
+        let _ = sqlx::query(
+            "INSERT INTO inventory_logs (product_id, product_name, change_qty, previous_stock, new_stock, reason, note, created_at)
+             VALUES (?, ?, ?, 0, ?, 'Initial Stock', 'Added with product', ?)",
+        )
+        .bind(&id)
+        .bind(payload.name.trim())
+        .bind(stock)
+        .bind(stock)
+        .bind(&now_label)
+        .execute(&state.pool)
+        .await;
+    }
+
     Ok((
         StatusCode::CREATED,
         Json(Product {
@@ -355,9 +389,9 @@ pub async fn create_product(
             price: payload.price,
             mrp,
             discount_pct,
-            sku: format!("JMV-{}", &id[id.len().saturating_sub(4)..]),
-            stock: 20,
-            low_stock_threshold: 5,
+            sku,
+            stock,
+            low_stock_threshold,
             images: images_clean
                 .into_iter()
                 .map(|s| state.config.resolve_image_url(&s))
@@ -393,8 +427,26 @@ pub async fn update_product(
         .collect();
     let images_json = serde_json::to_string(&images_clean).unwrap_or_else(|_| "[]".to_string());
 
+    let prev_inv: Option<(String, i64, i64)> =
+        sqlx::query_as("SELECT sku, stock, low_stock_threshold FROM products WHERE id = ?")
+            .bind(&id)
+            .fetch_optional(&state.pool)
+            .await
+            .ok()
+            .flatten();
+    let (prev_sku, prev_stock, prev_thresh) = prev_inv.unwrap_or_default();
+    let sku = payload
+        .sku
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(str::to_string)
+        .unwrap_or(prev_sku);
+    let target_stock = payload.stock.unwrap_or(prev_stock).max(0);
+    let low_stock_threshold = payload.low_stock_threshold.unwrap_or(prev_thresh).max(0);
+
     let res = sqlx::query(
-        "UPDATE products SET name = ?, category = ?, image = ?, price = ?, mrp = ?, discount_pct = ?, images = ?
+        "UPDATE products SET name = ?, category = ?, image = ?, price = ?, mrp = ?, discount_pct = ?, sku = ?, low_stock_threshold = ?, images = ?
          WHERE id = ?",
     )
     .bind(payload.name.trim())
@@ -403,6 +455,8 @@ pub async fn update_product(
     .bind(payload.price as i64)
     .bind(mrp as i64)
     .bind(discount_pct as i64)
+    .bind(&sku)
+    .bind(low_stock_threshold)
     .bind(&images_json)
     .bind(&id)
     .execute(&state.pool)
@@ -458,6 +512,20 @@ pub async fn update_product(
         });
     }
 
+    if payload.stock.is_some() {
+        let delta = target_stock - prev_stock;
+        if delta != 0 {
+            let _ = crate::routes::inventory::record_stock_change(
+                &state,
+                &id,
+                delta,
+                "Stock Count",
+                "Updated in product editor",
+            )
+            .await;
+        }
+    }
+
     Ok(Json(Product {
         id,
         name: payload.name.trim().to_string(),
@@ -466,9 +534,9 @@ pub async fn update_product(
         price: payload.price,
         mrp,
         discount_pct,
-        sku: String::new(),
-        stock: 0,
-        low_stock_threshold: 5,
+        sku,
+        stock: target_stock,
+        low_stock_threshold,
         images: images_clean
             .into_iter()
             .map(|s| state.config.resolve_image_url(&s))
